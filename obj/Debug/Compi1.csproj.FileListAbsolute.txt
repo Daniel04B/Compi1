@@ -1,0 +1,11 @@
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\bin\Debug\Compi1.exe
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\bin\Debug\Compi1.exe.config
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\bin\Debug\Compi1.pdb
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.csproj.AssemblyReference.cache
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.Form1.resources
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.Properties.Resources.resources
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.csproj.GenerateResource.cache
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.csproj.CoreCompileInputs.cache
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.exe
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.pdb
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.exe.config
