@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
-using System.Diagnostics.Eventing.Reader;
 
 namespace Compi1
 {
@@ -207,6 +206,7 @@ namespace Compi1
             //SEMANTICA: Agregue el tipo de dato para los arreglos, para poder declarar arreglos de hasta 2 dimensiones
             public bool EsArreglo { get; set; }
             public List<int> Dimensiones { get; set; }
+            public object Valor { get; set; } // Almacena el valor de la variable o arreglo
         }
 
         class FuncionSimbolo // Registra la firma de una función y su diccionario de ámbito local
@@ -553,17 +553,26 @@ namespace Compi1
             }
 
             // Inicialización 
-            if (Actual() == 114) //
+            if (Actual() == 114)
             {
                 Recibir(114);
 
                 if (esArreglo)
                 {
-                    
                     InicializarArreglo(tipo, dimensiones);
                 }
                 else
                 {
+                    // Guardar el valor inicial cuando sea
+                    // una variable entera con un numero entero.
+                    if (tipo == ENTERO && Actual() == NUM)
+                    {
+                        int valorInicial = int.Parse(LexActual());
+
+                        Simbolo simboloActual = ObtenerSimbolo(nombre);
+                        simboloActual.Valor = valorInicial;
+                    }
+
                     int tipoExpresion = Expresion();
 
                     if (!TiposCompatiblesAsignacion(tipo, tipoExpresion))
@@ -574,7 +583,7 @@ namespace Compi1
                             $"'{NombreTipo(tipoExpresion)}' a una variable de tipo " +
                             $"'{NombreTipo(tipo)}'.");
                     }
-                }   
+                }
             }
 
             // Siguientes identificadores
@@ -602,6 +611,7 @@ namespace Compi1
                 }
 
                 // Inicialización
+                // Inicialización
                 if (Actual() == 114)
                 {
                     Recibir(114);
@@ -612,6 +622,15 @@ namespace Compi1
                     }
                     else
                     {
+                        // Guardar el valor inicial
+                        if (tipo == ENTERO && Actual() == NUM)
+                        {
+                            int valorInicial = int.Parse(LexActual());
+
+                            Simbolo simboloActual = ObtenerSimbolo(nombre);
+                            simboloActual.Valor = valorInicial;
+                        }
+
                         int tipoExpresion = Expresion();
 
                         if (!TiposCompatiblesAsignacion(tipo, tipoExpresion))
@@ -622,10 +641,9 @@ namespace Compi1
                                 $"'{NombreTipo(tipoExpresion)}' a una variable de tipo " +
                                 $"'{NombreTipo(tipo)}'.");
                         }
-                    }    
+                    }
                 }
             }
-
             Recibir(PUNTOCOMA);
         }
 
@@ -1523,6 +1541,23 @@ namespace Compi1
         // FACTOR DIAGRAMA 25
         int Factor()
         {
+            if (Actual() == 107 || Actual() == 108) // + o -
+            {
+                int operador = Actual();
+                indice++; // consume + o -
+
+                int tipo = Factor(); // el operando
+
+                if (!EsNumerico(tipo))
+                {
+                    throw new Exception(
+                        $"Error semantico en linea {LineaActual()}:\n" +
+                        $"El operador unario '{NombreToken(operador)}' " +
+                        $"requiere un operando numérico.");
+                }
+
+                return tipo; // +x y -x mantienen el tipo (entero o real)
+            }
             //ID
             if (Actual() == ID)
             {
@@ -1970,17 +2005,17 @@ namespace Compi1
                         $"pero se proporcionaron {dimensionesArgumento.Count}.");
                 }
                 //compara el tamaño de cada dimension
-                for (int i = 0; i < parametro.Dimensiones.Count; i++)
-                {
-                    if (parametro.Dimensiones[i] != dimensionesArgumento[i])
-                    {
-                        throw new Exception(
-                            $"Error semantico en linea {LineaActual()}:\n" +
-                            $"El parametro '{parametro.Nombre}' " +
-                            $"requiere que la dimension {i + 1} sea {parametro.Dimensiones[i]}, " +
-                            $"pero se proporciono {dimensionesArgumento[i]}.");
-                    }
-                }
+                //for (int i = 0; i < parametro.Dimensiones.Count; i++)
+                //{
+                //    if (parametro.Dimensiones[i] != dimensionesArgumento[i])
+                //    {
+                //        throw new Exception(
+                //            $"Error semantico en linea {LineaActual()}:\n" +
+                //            $"El parametro '{parametro.Nombre}' " +
+                //            $"requiere que la dimension {i + 1} sea {parametro.Dimensiones[i]}, " +
+                //            $"pero se proporciono {dimensionesArgumento[i]}.");
+                //    }
+                //}
                 return;
             }
             //Si es un valor normal, comprueba tipos
@@ -2037,50 +2072,149 @@ namespace Compi1
         // Procesa sintaxis de arreglos, con un limite maximo de 2 dimensiones y valida tamaños enteros mayores a 0
         List<int> LeerDimensionesArreglo()
         {
-            //SEMENTICA: AGREGUE PARA PODER DECLARAR ARREGLOS DE HASTA 2 DIMENSIONES
             List<int> dimensiones = new List<int>();
+
             while (Actual() == CORCHETE_ABRE)
             {
-                //No permite mas de dos dimensiones
                 if (dimensiones.Count == 2)
                 {
                     throw new Exception(
-                        $"Error semántico en línea {LineaActual()}:\n" +
-                        $"Los arreglos no pueden tener más de dos dimensiones.");
+                        $"Error semantico en linea {LineaActual()}:\n" +
+                        $"Los arreglos no pueden tener mas de dos dimensiones.");
                 }
+
                 Recibir(CORCHETE_ABRE);
-                //VERIFICA QUE EL TAMAÑO SEA UN NUMERO ENTERO
-                if (Actual() != NUM)
+
+                int tamano;
+
+                // Tamaño escrito directamente:
+                // arreglo[10]
+                if (Actual() == NUM)
+                {
+                    tamano = int.Parse(LexActual());
+
+                    Recibir(NUM);
+                }
+
+                // Tamaño mediante una variable:
+                // arreglo[num]
+                else if (Actual() == ID)
+                {
+                    string nombreDimension = LexActual();
+
+                    Simbolo simboloDimension =
+                        ObtenerSimbolo(nombreDimension);
+
+                    // La variable utilizada como tamaño debe ser entero
+                    if (simboloDimension.Tipo != ENTERO)
+                    {
+                        throw new Exception(
+                            $"Error semantico en linea {LineaActual()}:\n" +
+                            $"La variable '{nombreDimension}' utilizada " +
+                            $"como tamaño del arreglo debe ser de tipo entero.");
+                    }
+
+                    // Debe tener un valor conocido
+                    if (simboloDimension.Valor == null)
+                    {
+                        throw new Exception(
+                            $"Error semantico en linea {LineaActual()}:\n" +
+                            $"La variable '{nombreDimension}' debe tener " +
+                            $"un valor asignado para utilizarse como tamaño del arreglo.");
+                    }
+
+                    tamano = Convert.ToInt32(simboloDimension.Valor);
+
+                    Recibir(ID);
+                }
+
+                else
                 {
                     throw new Exception(
-                        $"Error semántico en línea {LineaActual()}:\n" +
-                        $"El tamaño del arreglo debe ser un número entero.");
+                        $"Error semantico en linea {LineaActual()}:\n" +
+                        $"El tamaño del arreglo debe ser un numero entero " +
+                        $"o una variable entera con valor asignado.");
                 }
-                int tamano = int.Parse(LexActual());
-                //NO PERMITE TAMAÑO 0
+
+                // El tamaño debe ser mayor que cero
                 if (tamano <= 0)
                 {
                     throw new Exception(
-                        $"Error semántico en línea {LineaActual()}:\n" +
+                        $"Error semantico en linea {LineaActual()}:\n" +
                         $"El tamaño del arreglo debe ser mayor que cero.");
                 }
+
                 dimensiones.Add(tamano);
-                Recibir(NUM);
+
                 Recibir(CORCHETE_CIERRA);
             }
+
             return dimensiones;
         }
 
         //SEMANTICA: AGREGUE LeerIndicesArreglo
         // Verifica que los accesos por índice [i][j] coincidan en tipo (entero) y dimensión con la variable
+        //void LeerIndicesArreglo(Simbolo simbolo)
+        //{
+        //    int cantidadIndices = 0;
+
+        //    while (Actual() == CORCHETE_ABRE)
+        //    {
+        //        // No se puede usar más dimensiones
+        //        // de las ya declaradas
+        //        if (!simbolo.EsArreglo)
+        //        {
+        //            throw new Exception(
+        //                $"Error semantico en linea {LineaActual()}:\n" +
+        //                $"El identificador '{simbolo.Nombre}' no es un arreglo.");
+        //        }
+
+        //        // Ya se utilizaron todas las dimensiones
+        //        if (cantidadIndices >= simbolo.Dimensiones.Count)
+        //        {
+        //            throw new Exception(
+        //                $"Error semantico en linea {LineaActual()}:\n" +
+        //                $"El arreglo '{simbolo.Nombre}' tiene " +
+        //                $"{simbolo.Dimensiones.Count} dimension(es), " +
+        //                $"pero se estan usando mas indices de los permitidos.");
+        //        }
+
+        //        Recibir(CORCHETE_ABRE);
+
+        //        // El indice debe ser entero
+        //        int tipoIndice = Expresion();
+
+        //        if (tipoIndice != ENTERO)
+        //        {
+        //            throw new Exception(
+        //                $"Error semantico en linea {LineaActual()}:\n" +
+        //                $"El indice del arreglo '{simbolo.Nombre}' " +
+        //                $"debe ser de tipo entero.");
+        //        }
+
+        //        Recibir(CORCHETE_CIERRA);
+
+        //        // Ya se utilizó este índice
+        //        cantidadIndices++;
+        //    }
+
+        //    // Verificar que se hayan utilizado todas las dimensiones necesarias
+        //    if (simbolo.EsArreglo &&
+        //        cantidadIndices != simbolo.Dimensiones.Count)
+        //    {
+        //        throw new Exception(
+        //            $"Error semantico en linea {LineaActual()}:\n" +
+        //            $"El arreglo '{simbolo.Nombre}' requiere " +
+        //            $"{simbolo.Dimensiones.Count} indice(s) " +
+        //            $"para acceder a un elemento.");
+        //    }
+        //}
         void LeerIndicesArreglo(Simbolo simbolo)
         {
             int cantidadIndices = 0;
 
             while (Actual() == CORCHETE_ABRE)
             {
-                // No se puede usar más dimensiones
-                // de las ya declaradas
                 if (!simbolo.EsArreglo)
                 {
                     throw new Exception(
@@ -2088,7 +2222,6 @@ namespace Compi1
                         $"El identificador '{simbolo.Nombre}' no es un arreglo.");
                 }
 
-                // Ya se utilizaron todas las dimensiones
                 if (cantidadIndices >= simbolo.Dimensiones.Count)
                 {
                     throw new Exception(
@@ -2100,7 +2233,27 @@ namespace Compi1
 
                 Recibir(CORCHETE_ABRE);
 
-                // El indice debe ser entero
+                // Capturar valor constante del índice (incluye +n y -n)
+                int? valorIndice = null;
+
+                if (Actual() == NUM)
+                {
+                    valorIndice = int.Parse(LexActual());
+                }
+                else if (Actual() == 108 && // -
+                         indice + 1 < listaTokens.Count &&
+                         listaTokens[indice + 1] == NUM)
+                {
+                    valorIndice = -int.Parse(listaLexemas[indice + 1]);
+                }
+                else if (Actual() == 107 && // +
+                         indice + 1 < listaTokens.Count &&
+                         listaTokens[indice + 1] == NUM)
+                {
+                    valorIndice = int.Parse(listaLexemas[indice + 1]);
+                }
+
+                // El índice debe ser entero (Expresion consume los tokens)
                 int tipoIndice = Expresion();
 
                 if (tipoIndice != ENTERO)
@@ -2111,9 +2264,22 @@ namespace Compi1
                         $"debe ser de tipo entero.");
                 }
 
-                Recibir(CORCHETE_CIERRA);
+                // Validar rango solo cuando el índice es constante
+                if (valorIndice.HasValue)
+                {
+                    int tamano = simbolo.Dimensiones[cantidadIndices];
 
-                // Ya se utilizó este índice
+                    if (valorIndice.Value < 0 || valorIndice.Value >= tamano)
+                    {
+                        throw new Exception(
+                            $"Error semantico en linea {LineaActual()}:\n" +
+                            $"El índice {valorIndice.Value} está fuera de rango para el arreglo '{simbolo.Nombre}'.\n" +
+                            $"La dimensión {cantidadIndices + 1} tiene tamaño {tamano} " +
+                            $"(valores válidos: 0..{tamano - 1}).");
+                    }
+                }
+
+                Recibir(CORCHETE_CIERRA);
                 cantidadIndices++;
             }
 
@@ -2644,7 +2810,6 @@ namespace Compi1
                 MessageBox.Show(ex.Message);
             }
         }
-
         #endregion
 
         #region EVENTOS DE LA INTERFAZ
