@@ -453,25 +453,69 @@ namespace Compi1
                 $"Falta ')' para cerrar {contexto}.");
         }
         #endregion
-        
+
 
         #endregion
 
         #region ANALIZADOR SINTÁCTICO - REGLAS DE LA GRAMÁTICA
 
         // PROGRAMA DIAGRAMA 14
+        //void Programa()
+        //{
+        //    Recibir(PROYECTO);
+
+        //    Recibir(ID);
+
+        //    Recibir(PUNTOCOMA);
+
+        //    while (Actual() != INICIO &&
+        //           Actual() != -1)
+        //    {
+        //        // ERROR: TEXTO SIN #
+        //        if (Actual() == ID)
+        //        {
+        //            throw new Exception(
+        //                $"Error sintáctico en línea {LineaActual()}: " +
+        //                $"Se esperaba '#' para comentario");
+        //        }
+
+        //        // DECLARACIONES
+        //        if (EsTipo())
+        //        {
+        //            DeclaracionVar();
+        //        }
+
+        //        // FUNCIONES
+        //        else if (Actual() == FUNCION)
+        //        {
+        //            Funcion();
+        //        }
+
+        //        // ERROR
+        //        else
+        //        {
+        //            throw new Exception(
+        //                $"Error sintáctico en línea {LineaActual()}: " +
+        //                $"Token inválido cerca de '{LexActual()}'");
+        //        }
+        //    }
+
+        //    BloquePrincipal();
+        //}
         void Programa()
         {
             Recibir(PROYECTO);
-
             Recibir(ID);
-
             Recibir(PUNTOCOMA);
 
-            while (Actual() != INICIO &&
-                   Actual() != -1)
+            // --- NUEVO: pasada 1 ---
+            int indiceGuardado = indice;
+            RecolectarFirmasFunciones();
+            indice = indiceGuardado;
+            // -----------------------
+
+            while (Actual() != INICIO && Actual() != -1)
             {
-                // ERROR: TEXTO SIN #
                 if (Actual() == ID)
                 {
                     throw new Exception(
@@ -479,25 +523,14 @@ namespace Compi1
                         $"Se esperaba '#' para comentario");
                 }
 
-                // DECLARACIONES
                 if (EsTipo())
-                {
                     DeclaracionVar();
-                }
-
-                // FUNCIONES
                 else if (Actual() == FUNCION)
-                {
                     Funcion();
-                }
-
-                // ERROR
                 else
-                {
                     throw new Exception(
                         $"Error sintáctico en línea {LineaActual()}: " +
                         $"Token inválido cerca de '{LexActual()}'");
-                }
             }
 
             BloquePrincipal();
@@ -660,7 +693,7 @@ namespace Compi1
                     $"Error sintáctico en línea {LineaActual()}: " +
                     $"Tipo inválido");
             }
-        }
+        } 
         bool EsTipo()
         {
             return Actual() == ENTERO ||
@@ -697,40 +730,68 @@ namespace Compi1
 
             Recibir(PAR_CIERRA);
 
-            //Checa si la funcion ya fue declarada 
-            if (tablaFunciones.ContainsKey(nombre))
-            {
-                throw new Exception(
-                    $"Error semantico en linea {LineaActual()}:\n" +
-                    $"La función '{nombre}' ya ha sido declarada.");
-            }
-            //Registra funcion en la tabla de funciones
-            tablaFunciones.Add(nombre, new FuncionSimbolo
-            {
-                Nombre = nombre,
-                TipoRetorno = tipoRetorno,
-                Linea = lineaFuncion,
-                Parametros = parametros
-            });
+            ////Checa si la funcion ya fue declarada 
+            //if (tablaFunciones.ContainsKey(nombre))
+            //{
+            //    throw new Exception(
+            //        $"Error semantico en linea {LineaActual()}:\n" +
+            //        $"La función '{nombre}' ya ha sido declarada.");
+            //}
+            ////Registra funcion en la tabla de funciones
+            //tablaFunciones.Add(nombre, new FuncionSimbolo
+            //{
+            //    Nombre = nombre,
+            //    TipoRetorno = tipoRetorno,
+            //    Linea = lineaFuncion,
+            //    Parametros = parametros
+            //});
 
-            //crear nuevo ambito local
-            tablaLocal = tablaFunciones[nombre].Locales; //new Dictionary<string, Simbolo>(StringComparer.OrdinalIgnoreCase);
-            //registra los parametros dentro del ambito local
-            foreach (Simbolo parametro in parametros)
+            ////crear nuevo ambito local
+            //tablaLocal = tablaFunciones[nombre].Locales; //new Dictionary<string, Simbolo>(StringComparer.OrdinalIgnoreCase);
+            ////registra los parametros dentro del ambito local
+            //foreach (Simbolo parametro in parametros)
+            //{
+            //    if (tablaLocal.ContainsKey(parametro.Nombre))
+            //    {
+            //        throw new Exception(
+            //            $"Error semantico en linea{parametro.Linea}:\n" +
+            //            $"El parametro '{parametro.Nombre}' " +
+            //            $"Ya fue declarado en esta funcion");
+            //    }
+            //    tablaLocal.Add(parametro.Nombre, parametro);
+            //}
+
+            //// BLOQUE DE FUNCION
+            //BloqueFuncion();
+            ////al terminar la funcion ya no existe un ambito local activo
+            //tablaLocal = null;
+            // La firma ya se registró en la pasada 1
+            if (!tablaFunciones.ContainsKey(nombre))
+            {
+                tablaFunciones.Add(nombre, new FuncionSimbolo
+                {
+                    Nombre = nombre,
+                    TipoRetorno = tipoRetorno,
+                    Linea = lineaFuncion,
+                    Parametros = parametros
+                });
+            }
+
+            tablaLocal = tablaFunciones[nombre].Locales;
+            tablaLocal.Clear();
+
+            foreach (Simbolo parametro in tablaFunciones[nombre].Parametros)
             {
                 if (tablaLocal.ContainsKey(parametro.Nombre))
                 {
                     throw new Exception(
-                        $"Error semantico en linea{parametro.Linea}:\n" +
-                        $"El parametro '{parametro.Nombre}' " +
-                        $"Ya fue declarado en esta funcion");
+                        $"Error semantico en linea {parametro.Linea}:\n" +
+                        $"El parametro '{parametro.Nombre}' ya fue declarado en esta funcion");
                 }
                 tablaLocal.Add(parametro.Nombre, parametro);
             }
 
-            // BLOQUE DE FUNCION
             BloqueFuncion();
-            //al terminar la funcion ya no existe un ambito local activo
             tablaLocal = null;
         }
 
@@ -1946,7 +2007,16 @@ namespace Compi1
                 return tablaSimbolos[nombre];
             }
 
-            //si no encuentra 
+            ////si no encuentra 
+            //throw new Exception(
+            //    $"Error semantico en linea {LineaActual()}:\n" +
+            //    $"El identificador '{nombre}' no ha sido declarado.");
+            if (tablaFunciones.ContainsKey(nombre))
+            {
+                throw new Exception(
+                    $"Error semantico en linea {LineaActual()}:\n" +
+                    $"'{nombre}' es una función; se esperaba una llamada con paréntesis.");
+            }
             throw new Exception(
                 $"Error semantico en linea {LineaActual()}:\n" +
                 $"El identificador '{nombre}' no ha sido declarado.");
@@ -2234,37 +2304,89 @@ namespace Compi1
                 Recibir(CORCHETE_ABRE);
 
                 // Capturar valor constante del índice (incluye +n y -n)
+                //int? valorIndice = null;
+
+                //if (Actual() == NUM)
+                //{
+                //    valorIndice = int.Parse(LexActual());
+                //}
+                //else if (Actual() == 108 && // -
+                //         indice + 1 < listaTokens.Count &&
+                //         listaTokens[indice + 1] == NUM)
+                //{
+                //    valorIndice = -int.Parse(listaLexemas[indice + 1]);
+                //}
+                //else if (Actual() == 107 && // +
+                //         indice + 1 < listaTokens.Count &&
+                //         listaTokens[indice + 1] == NUM)
+                //{
+                //    valorIndice = int.Parse(listaLexemas[indice + 1]);
+                //}
+
+                //// El índice debe ser entero (Expresion consume los tokens)
+                //int tipoIndice = Expresion();
+
+                //if (tipoIndice != ENTERO)
+                //{
+                //    throw new Exception(
+                //        $"Error semantico en linea {LineaActual()}:\n" +
+                //        $"El indice del arreglo '{simbolo.Nombre}' " +
+                //        $"debe ser de tipo entero.");
+                //}
+
+                //// Validar rango solo cuando el índice es constante
+                //if (valorIndice.HasValue)
+                //{
+                //    int tamano = simbolo.Dimensiones[cantidadIndices];
+
+                //    if (valorIndice.Value < 0 || valorIndice.Value >= tamano)
+                //    {
+                //        throw new Exception(
+                //            $"Error semantico en linea {LineaActual()}:\n" +
+                //            $"El índice {valorIndice.Value} está fuera de rango para el arreglo '{simbolo.Nombre}'.\n" +
+                //            $"La dimensión {cantidadIndices + 1} tiene tamaño {tamano} " +
+                //            $"(valores válidos: 0..{tamano - 1}).");
+                //    }
+                //}
+                // Solo capturar si el índice es un literal simple: [n], [-n] o [+n]
+                // No capturar expresiones: [3/3], [i+1], etc.
                 int? valorIndice = null;
 
-                if (Actual() == NUM)
+                if (Actual() == NUM &&
+                    indice + 1 < listaTokens.Count &&
+                    listaTokens[indice + 1] == CORCHETE_CIERRA)
                 {
+                    // Caso: A[2]
                     valorIndice = int.Parse(LexActual());
                 }
                 else if (Actual() == 108 && // -
                          indice + 1 < listaTokens.Count &&
-                         listaTokens[indice + 1] == NUM)
+                         listaTokens[indice + 1] == NUM &&
+                         indice + 2 < listaTokens.Count &&
+                         listaTokens[indice + 2] == CORCHETE_CIERRA)
                 {
+                    // Caso: A[-2]
                     valorIndice = -int.Parse(listaLexemas[indice + 1]);
                 }
                 else if (Actual() == 107 && // +
                          indice + 1 < listaTokens.Count &&
-                         listaTokens[indice + 1] == NUM)
+                         listaTokens[indice + 1] == NUM &&
+                         indice + 2 < listaTokens.Count &&
+                         listaTokens[indice + 2] == CORCHETE_CIERRA)
                 {
+                    // Caso: A[+2]
                     valorIndice = int.Parse(listaLexemas[indice + 1]);
                 }
 
-                // El índice debe ser entero (Expresion consume los tokens)
                 int tipoIndice = Expresion();
 
                 if (tipoIndice != ENTERO)
                 {
                     throw new Exception(
                         $"Error semantico en linea {LineaActual()}:\n" +
-                        $"El indice del arreglo '{simbolo.Nombre}' " +
-                        $"debe ser de tipo entero.");
+                        $"El indice del arreglo '{simbolo.Nombre}' debe ser de tipo entero.");
                 }
 
-                // Validar rango solo cuando el índice es constante
                 if (valorIndice.HasValue)
                 {
                     int tamano = simbolo.Dimensiones[cantidadIndices];
@@ -2808,6 +2930,64 @@ namespace Compi1
             {
 
                 MessageBox.Show(ex.Message);
+            }
+        }
+
+        // PASADA 1: solo registra firmas de funciones (sin analizar el cuerpo)
+        void RecolectarFirmasFunciones()
+        {
+            int i = indice;
+            //int i = matriz[8,8] + indice;
+
+            while (i < listaTokens.Count && listaTokens[i] != INICIO)
+            {
+                if (listaTokens[i] == FUNCION)
+                {
+                    indice = i;
+
+                    int lineaFuncion = LineaActual();
+                    Recibir(FUNCION);
+
+                    int tipoRetorno = Actual();
+                    TipoDato();
+
+                    string nombre = LexActual();
+                    Recibir(ID);
+
+                    Recibir(PAR_ABRE);
+                    List<Simbolo> parametros = new List<Simbolo>();
+                    if (EsTipo())
+                        parametros = Parametros();
+                    Recibir(PAR_CIERRA);
+
+                    if (tablaFunciones.ContainsKey(nombre))
+                    {
+                        throw new Exception(
+                            $"Error semantico en linea {lineaFuncion}:\n" +
+                            $"La función '{nombre}' ya ha sido declarada.");
+                    }
+
+                    tablaFunciones.Add(nombre, new FuncionSimbolo
+                    {
+                        Nombre = nombre,
+                        TipoRetorno = tipoRetorno,
+                        Linea = lineaFuncion,
+                        Parametros = parametros
+                    });
+
+                    // Saltar cuerpo: inicio ... fin
+                    Recibir(INICIO);
+                    while (Actual() != FIN && Actual() != -1)
+                        indice++;
+                    if (Actual() == FIN)
+                        Recibir(FIN);
+
+                    i = indice;
+                }
+                else
+                {
+                    i++;
+                }
             }
         }
         #endregion

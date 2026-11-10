@@ -65,7 +65,7 @@
             this.btnLimpiar});
             this.toolStrip1.Location = new System.Drawing.Point(0, 0);
             this.toolStrip1.Name = "toolStrip1";
-            this.toolStrip1.Size = new System.Drawing.Size(1898, 34);
+            this.toolStrip1.Size = new System.Drawing.Size(1898, 38);
             this.toolStrip1.TabIndex = 6;
             this.toolStrip1.Text = "toolStrip1";
             // 
@@ -75,7 +75,7 @@
             this.btnAbrir.Image = ((System.Drawing.Image)(resources.GetObject("btnAbrir.Image")));
             this.btnAbrir.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.btnAbrir.Name = "btnAbrir";
-            this.btnAbrir.Size = new System.Drawing.Size(141, 29);
+            this.btnAbrir.Size = new System.Drawing.Size(141, 33);
             this.btnAbrir.Text = "Abrir archivo";
             this.btnAbrir.Click += new System.EventHandler(this.btnAbrir_Click);
             // 
@@ -85,7 +85,7 @@
             this.btnAnalizar.Image = ((System.Drawing.Image)(resources.GetObject("btnAnalizar.Image")));
             this.btnAnalizar.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.btnAnalizar.Name = "btnAnalizar";
-            this.btnAnalizar.Size = new System.Drawing.Size(101, 29);
+            this.btnAnalizar.Size = new System.Drawing.Size(101, 33);
             this.btnAnalizar.Text = "Ejecutar";
             this.btnAnalizar.Click += new System.EventHandler(this.btnAnalizar_Click_1);
             // 
@@ -95,7 +95,7 @@
             this.btnLimpiar.Image = ((System.Drawing.Image)(resources.GetObject("btnLimpiar.Image")));
             this.btnLimpiar.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.btnLimpiar.Name = "btnLimpiar";
-            this.btnLimpiar.Size = new System.Drawing.Size(102, 29);
+            this.btnLimpiar.Size = new System.Drawing.Size(102, 33);
             this.btnLimpiar.Text = "Eliminar";
             this.btnLimpiar.Click += new System.EventHandler(this.btnLimpiar_Click_1);
             // 
@@ -104,7 +104,7 @@
             this.splitContainer1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(246)))), ((int)(((byte)(246)))), ((int)(((byte)(246)))));
             this.splitContainer1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.splitContainer1.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.splitContainer1.Location = new System.Drawing.Point(0, 34);
+            this.splitContainer1.Location = new System.Drawing.Point(0, 38);
             this.splitContainer1.Name = "splitContainer1";
             // 
             // splitContainer1.Panel1
@@ -118,7 +118,7 @@
             this.splitContainer1.Panel2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(19)))), ((int)(((byte)(43)))));
             this.splitContainer1.Panel2.Controls.Add(this.tabControl1);
             this.splitContainer1.Panel2.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.splitContainer1.Size = new System.Drawing.Size(1898, 990);
+            this.splitContainer1.Size = new System.Drawing.Size(1898, 986);
             this.splitContainer1.SplitterDistance = 632;
             this.splitContainer1.TabIndex = 8;
             // 
@@ -129,7 +129,7 @@
             this.pnlNumerosLinea.ForeColor = System.Drawing.Color.White;
             this.pnlNumerosLinea.Location = new System.Drawing.Point(0, 0);
             this.pnlNumerosLinea.Name = "pnlNumerosLinea";
-            this.pnlNumerosLinea.Size = new System.Drawing.Size(45, 990);
+            this.pnlNumerosLinea.Size = new System.Drawing.Size(45, 986);
             this.pnlNumerosLinea.TabIndex = 8;
             this.pnlNumerosLinea.Paint += new System.Windows.Forms.PaintEventHandler(this.pnlNumerosLinea_Paint);
             // 
@@ -142,7 +142,7 @@
             this.txtCadena.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
             this.txtCadena.Location = new System.Drawing.Point(47, 0);
             this.txtCadena.Name = "txtCadena";
-            this.txtCadena.Size = new System.Drawing.Size(585, 990);
+            this.txtCadena.Size = new System.Drawing.Size(585, 986);
             this.txtCadena.TabIndex = 7;
             this.txtCadena.Text = "##\n    Escribir codigo\n##";
             this.txtCadena.WordWrap = false;
