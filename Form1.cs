@@ -235,6 +235,8 @@ namespace Compi1
         Dictionary<string, Simbolo> tablaLocal = null;
         //tipo de retorno de la funcion en analisis
         int TipoRetornoActual = VACIA;
+        //True si hubo regresa
+        bool huboRegresa = false;
 
         // Valida que el identificador no exista en el ámbito local y lo registra 
         void DeclararSimboloLocal(string nombre, int tipo, int linea, bool esArreglo, List<int> dimensiones = null)
@@ -707,66 +709,116 @@ namespace Compi1
 
         // FUNCION DIAGRAMA 18
         //SEMANTICA REALICE CAMBIOS
+        //void Funcion()
+        //{
+        //    //Guarda la linea antes de avanzar
+        //    int lineaFuncion = LineaActual();
+
+        //    Recibir(FUNCION);
+        //    //GUARDA EL TIPO DE RETORNO
+        //    int tipoRetorno = Actual();
+
+        //    TipoDato();
+        //    //Guardara el nombre de la funcion
+        //    string nombre = LexActual();
+
+        //    Recibir(ID);
+
+        //    Recibir(PAR_ABRE);
+        //    //OBTIENE LOS PARAMETROS
+        //    List<Simbolo> parametros = new List<Simbolo>();
+        //    if (EsTipo())
+        //    {
+        //        parametros = Parametros();
+        //    }
+
+        //    Recibir(PAR_CIERRA);
+
+        //    ////Checa si la funcion ya fue declarada 
+        //    //if (tablaFunciones.ContainsKey(nombre))
+        //    //{
+        //    //    throw new Exception(
+        //    //        $"Error semantico en linea {LineaActual()}:\n" +
+        //    //        $"La función '{nombre}' ya ha sido declarada.");
+        //    //}
+        //    ////Registra funcion en la tabla de funciones
+        //    //tablaFunciones.Add(nombre, new FuncionSimbolo
+        //    //{
+        //    //    Nombre = nombre,
+        //    //    TipoRetorno = tipoRetorno,
+        //    //    Linea = lineaFuncion,
+        //    //    Parametros = parametros
+        //    //});
+
+        //    ////crear nuevo ambito local
+        //    //tablaLocal = tablaFunciones[nombre].Locales; //new Dictionary<string, Simbolo>(StringComparer.OrdinalIgnoreCase);
+        //    ////registra los parametros dentro del ambito local
+        //    //foreach (Simbolo parametro in parametros)
+        //    //{
+        //    //    if (tablaLocal.ContainsKey(parametro.Nombre))
+        //    //    {
+        //    //        throw new Exception(
+        //    //            $"Error semantico en linea{parametro.Linea}:\n" +
+        //    //            $"El parametro '{parametro.Nombre}' " +
+        //    //            $"Ya fue declarado en esta funcion");
+        //    //    }
+        //    //    tablaLocal.Add(parametro.Nombre, parametro);
+        //    //}
+
+        //    //// BLOQUE DE FUNCION
+        //    //BloqueFuncion();
+        //    ////al terminar la funcion ya no existe un ambito local activo
+        //    //tablaLocal = null;
+        //    // La firma ya se registró en la pasada 1
+        //    if (!tablaFunciones.ContainsKey(nombre))
+        //    {
+        //        tablaFunciones.Add(nombre, new FuncionSimbolo
+        //        {
+        //            Nombre = nombre,
+        //            TipoRetorno = tipoRetorno,
+        //            Linea = lineaFuncion,
+        //            Parametros = parametros
+        //        });
+        //    }
+
+        //    tablaLocal = tablaFunciones[nombre].Locales;
+        //    tablaLocal.Clear();
+        //    TipoRetornoActual = tablaFunciones[nombre].TipoRetorno;
+        //    huboRegresa = false;
+
+        //    foreach (Simbolo parametro in tablaFunciones[nombre].Parametros)
+        //    {
+        //        if (tablaLocal.ContainsKey(parametro.Nombre))
+        //        {
+        //            throw new Exception(
+        //                $"Error semantico en linea {parametro.Linea}:\n" +
+        //                $"El parametro '{parametro.Nombre}' ya fue declarado en esta funcion");
+        //        }
+        //        tablaLocal.Add(parametro.Nombre, parametro);
+        //    }
+
+        //    BloqueFuncion();
+        //    TipoRetornoActual = VACIA;
+        //    tablaLocal = null;
+        //}
         void Funcion()
         {
-            //Guarda la linea antes de avanzar
             int lineaFuncion = LineaActual();
 
             Recibir(FUNCION);
-            //GUARDA EL TIPO DE RETORNO
+
             int tipoRetorno = Actual();
-
             TipoDato();
-            //Guardara el nombre de la funcion
-            string nombre = LexActual();
 
+            string nombre = LexActual();
             Recibir(ID);
 
             Recibir(PAR_ABRE);
-            //OBTIENE LOS PARAMETROS
             List<Simbolo> parametros = new List<Simbolo>();
             if (EsTipo())
-            {
                 parametros = Parametros();
-            }
-
             Recibir(PAR_CIERRA);
 
-            ////Checa si la funcion ya fue declarada 
-            //if (tablaFunciones.ContainsKey(nombre))
-            //{
-            //    throw new Exception(
-            //        $"Error semantico en linea {LineaActual()}:\n" +
-            //        $"La función '{nombre}' ya ha sido declarada.");
-            //}
-            ////Registra funcion en la tabla de funciones
-            //tablaFunciones.Add(nombre, new FuncionSimbolo
-            //{
-            //    Nombre = nombre,
-            //    TipoRetorno = tipoRetorno,
-            //    Linea = lineaFuncion,
-            //    Parametros = parametros
-            //});
-
-            ////crear nuevo ambito local
-            //tablaLocal = tablaFunciones[nombre].Locales; //new Dictionary<string, Simbolo>(StringComparer.OrdinalIgnoreCase);
-            ////registra los parametros dentro del ambito local
-            //foreach (Simbolo parametro in parametros)
-            //{
-            //    if (tablaLocal.ContainsKey(parametro.Nombre))
-            //    {
-            //        throw new Exception(
-            //            $"Error semantico en linea{parametro.Linea}:\n" +
-            //            $"El parametro '{parametro.Nombre}' " +
-            //            $"Ya fue declarado en esta funcion");
-            //    }
-            //    tablaLocal.Add(parametro.Nombre, parametro);
-            //}
-
-            //// BLOQUE DE FUNCION
-            //BloqueFuncion();
-            ////al terminar la funcion ya no existe un ambito local activo
-            //tablaLocal = null;
             // La firma ya se registró en la pasada 1
             if (!tablaFunciones.ContainsKey(nombre))
             {
@@ -781,7 +833,9 @@ namespace Compi1
 
             tablaLocal = tablaFunciones[nombre].Locales;
             tablaLocal.Clear();
+
             TipoRetornoActual = tablaFunciones[nombre].TipoRetorno;
+            huboRegresa = false;
 
             foreach (Simbolo parametro in tablaFunciones[nombre].Parametros)
             {
@@ -795,7 +849,18 @@ namespace Compi1
             }
 
             BloqueFuncion();
+
+            // Función no vacía debe tener al menos un regresa
+            if (TipoRetornoActual != VACIA && !huboRegresa)
+            {
+                throw new Exception(
+                    $"Error semantico en linea {LineaActual()}:\n" +
+                    $"La función '{nombre}' de tipo '{NombreTipo(TipoRetornoActual)}' " +
+                    $"debe contener al menos una instrucción 'regresa'.");
+            }
+
             TipoRetornoActual = VACIA;
+            huboRegresa = false;
             tablaLocal = null;
         }
 
@@ -952,6 +1017,45 @@ namespace Compi1
             //    Expresion();
             //    Recibir(PUNTOCOMA);
             //}
+            //else if (Actual() == REGRESA)
+            //{
+            //    Recibir(REGRESA);
+
+            //    if (tablaLocal == null)
+            //    {
+            //        throw new Exception(
+            //            $"Error semantico en linea {LineaActual()}:\n" +
+            //            $"'regresa' solo puede usarse dentro de una función.");
+            //    }
+
+            //    // Función vacia: regresa; sin expresión
+            //    if (TipoRetornoActual == VACIA)
+            //    {
+            //        if (Actual() != PUNTOCOMA)
+            //        {
+            //            throw new Exception(
+            //                $"Error semantico en linea {LineaActual()}:\n" +
+            //                $"Una función de tipo 'vacia' no puede devolver un valor.");
+            //        }
+            //        Recibir(PUNTOCOMA);
+            //    }
+            //    else
+            //    {
+            //        int tipoExpresion = Expresion();
+
+            //        if (!TiposCompatiblesAsignacion(TipoRetornoActual, tipoExpresion))
+            //        {
+            //            throw new Exception(
+            //                $"Error semantico en linea {LineaActual()}:\n" +
+            //                $"No se puede regresar un valor de tipo '{NombreTipo(tipoExpresion)}' " +
+            //                $"en una función de tipo '{NombreTipo(TipoRetornoActual)}'.");
+            //        }
+
+            //        Recibir(PUNTOCOMA);
+            //        huboRegresa = true;
+            //    }
+
+            //}
             else if (Actual() == REGRESA)
             {
                 Recibir(REGRESA);
@@ -963,9 +1067,9 @@ namespace Compi1
                         $"'regresa' solo puede usarse dentro de una función.");
                 }
 
-                // Función vacia: regresa; sin expresión
                 if (TipoRetornoActual == VACIA)
                 {
+                    // vacia: solo "regresa;" sin expresión
                     if (Actual() != PUNTOCOMA)
                     {
                         throw new Exception(
@@ -973,9 +1077,11 @@ namespace Compi1
                             $"Una función de tipo 'vacia' no puede devolver un valor.");
                     }
                     Recibir(PUNTOCOMA);
+                    huboRegresa = true;
                 }
                 else
                 {
+                    // debe devolver expresión compatible con el tipo de retorno
                     int tipoExpresion = Expresion();
 
                     if (!TiposCompatiblesAsignacion(TipoRetornoActual, tipoExpresion))
@@ -987,6 +1093,7 @@ namespace Compi1
                     }
 
                     Recibir(PUNTOCOMA);
+                    huboRegresa = true;
                 }
             }
             else if (Actual() == MIENTRAS)
