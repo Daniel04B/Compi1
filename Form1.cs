@@ -237,6 +237,8 @@ namespace Compi1
         int TipoRetornoActual = VACIA;
         //True si hubo regresa
         bool huboRegresa = false;
+        //si esta dentro de un ciclo
+        int nivelCiclo = 0;
 
         // Valida que el identificador no exista en el ámbito local y lo registra 
         void DeclararSimboloLocal(string nombre, int tipo, int linea, bool esArreglo, List<int> dimensiones = null)
@@ -1008,6 +1010,12 @@ namespace Compi1
             }
             else if (Actual() == ROMPER)
             {
+                if (nivelCiclo == 0)
+                {
+                    throw new Exception(
+                        $"Error semantico en linea {LineaActual()}:\n" +
+                        $"'romper' solo puede usarse dentro de un ciclo.");
+                }
                 Recibir(ROMPER);
                 Recibir(PUNTOCOMA);
             }
@@ -1469,8 +1477,9 @@ namespace Compi1
                     $"Error sintáctico en línea {LineaActual()}:\n" +
                     $"Se esperaba '{{' para iniciar el bloque del MIENTRAS.");
             }
-
+            nivelCiclo++;
             BloqueINS();
+            nivelCiclo--;
         }
 
         // DO WHILE
@@ -1520,7 +1529,9 @@ namespace Compi1
                     $"Se esperaba '{{' para iniciar el bloque del HACER.");
             }
 
+            nivelCiclo++;
             BloqueINS();
+            nivelCiclo--;
 
             Recibir(MIENTRAS);
 
@@ -1568,6 +1579,7 @@ namespace Compi1
 
             Expresion();
 
+            nivelCiclo++;
             if (Actual() == LLAVE_ABRE)
             {
                 BloqueINS();
@@ -1576,6 +1588,7 @@ namespace Compi1
             {
                 Instruccion();
             }
+            nivelCiclo--;
         }
 
         //// ASIGNACION DIAGRAMA 21
@@ -2151,6 +2164,7 @@ namespace Compi1
             //Para otro argumento utiliza el analizador normal de expresiones
             int tipoArgumento = Expresion();
             return new ResultadoExpresion
+            
             {
                 Tipo = tipoArgumento,
                 EsArreglo = false,
@@ -2427,9 +2441,71 @@ namespace Compi1
         }
 
         // Comprueba que los argumentos pasados a una función coincidan en tipo y dimensiones con sus parámetros
+        //void ValidarParametro(Simbolo parametro, int tipoArgumento, bool esArregloArgumento, List<int> dimensionesArgumento)
+        //{
+        //    //verifica si ambos son arreglos o valores normales
+        //    if (parametro.EsArreglo != esArregloArgumento)
+        //    {
+        //        throw new Exception(
+        //            $"Error semantico en linea {LineaActual()}:\n" +
+        //            $"El parametro '{parametro.Nombre}' " +
+        //            $"requiere {(parametro.EsArreglo ? "un arreglo" : "un valor")}, " +
+        //            $"pero se proporcionó {(esArregloArgumento ? "un arreglo" : "un valor")}.");
+        //    }
+        //    //Si es un arreglo, verifica las dimensiones
+        //    if (parametro.EsArreglo)
+        //    {
+        //        if (dimensionesArgumento == null)
+        //        {
+        //            throw new Exception(
+        //                $"Error semantico en linea {LineaActual()}:\n" +
+        //                $"El parametro '{parametro.Nombre}' " +
+        //                $"requiere dimensiones, " +
+        //                $"pero no se proporcionaron.");
+        //        }
+        //        //Compara cantidad de dimensiones
+        //        if (parametro.Dimensiones.Count != dimensionesArgumento.Count)
+        //        {
+        //            throw new Exception(
+        //                $"Error semantico en linea {LineaActual()}:\n" +
+        //                $"El parametro '{parametro.Nombre}' " +
+        //                $"requiere {parametro.Dimensiones.Count} dimensiones, " +
+        //                $"pero se proporcionaron {dimensionesArgumento.Count}.");
+        //        }
+        //        //compara el tamaño de cada dimension
+        //        //for (int i = 0; i < parametro.Dimensiones.Count; i++)
+        //        //{
+        //        //    if (parametro.Dimensiones[i] != dimensionesArgumento[i])
+        //        //    {
+        //        //        throw new Exception(
+        //        //            $"Error semantico en linea {LineaActual()}:\n" +
+        //        //            $"El parametro '{parametro.Nombre}' " +
+        //        //            $"requiere que la dimension {i + 1} sea {parametro.Dimensiones[i]}, " +
+        //        //            $"pero se proporciono {dimensionesArgumento[i]}.");
+        //        //    }
+        //        //}
+        //        return;
+        //    }
+        //    //Si es un valor normal, comprueba tipos
+        //    //if (!TiposCompatiblesAsignacion(parametro.Tipo, tipoArgumento))
+        //    //{
+        //    //    throw new Exception(
+        //    //        $"Error semantico en linea {LineaActual()}:\n" +
+        //    //        $"El parametro '{parametro.Nombre}' " +
+        //    //        $"es de  tipo '{NombreTipo(parametro.Tipo)}', " +
+        //    //        $"pero se recibio un argumento de tipo '{NombreTipo(tipoArgumento)}'.");
+        //    //}
+        //    if (!TiposCompatiblesAsignacion(parametro.Tipo, tipoArgumento))
+        //    {
+        //        throw new Exception(
+        //            $"Error semantico en linea {LineaActual()}:\n" +
+        //            $"El parametro '{parametro.Nombre}' es un argumento de tipo " +
+        //            $"'{NombreTipo(parametro.Tipo)}', pero se recibio un argumento de tipo " +
+        //            $"'{NombreTipo(tipoArgumento)}'.");
+        //    }
+        //}
         void ValidarParametro(Simbolo parametro, int tipoArgumento, bool esArregloArgumento, List<int> dimensionesArgumento)
         {
-            //verifica si ambos son arreglos o valores normales
             if (parametro.EsArreglo != esArregloArgumento)
             {
                 throw new Exception(
@@ -2438,18 +2514,17 @@ namespace Compi1
                     $"requiere {(parametro.EsArreglo ? "un arreglo" : "un valor")}, " +
                     $"pero se proporcionó {(esArregloArgumento ? "un arreglo" : "un valor")}.");
             }
-            //Si es un arreglo, verifica las dimensiones
+
             if (parametro.EsArreglo)
             {
                 if (dimensionesArgumento == null)
                 {
                     throw new Exception(
                         $"Error semantico en linea {LineaActual()}:\n" +
-                        $"El parametro '{parametro.Nombre}' " +
-                        $"requiere dimensiones, " +
+                        $"El parametro '{parametro.Nombre}' requiere dimensiones, " +
                         $"pero no se proporcionaron.");
                 }
-                //Compara cantidad de dimensiones
+
                 if (parametro.Dimensiones.Count != dimensionesArgumento.Count)
                 {
                     throw new Exception(
@@ -2458,35 +2533,38 @@ namespace Compi1
                         $"requiere {parametro.Dimensiones.Count} dimensiones, " +
                         $"pero se proporcionaron {dimensionesArgumento.Count}.");
                 }
-                //compara el tamaño de cada dimension
-                //for (int i = 0; i < parametro.Dimensiones.Count; i++)
-                //{
-                //    if (parametro.Dimensiones[i] != dimensionesArgumento[i])
-                //    {
-                //        throw new Exception(
-                //            $"Error semantico en linea {LineaActual()}:\n" +
-                //            $"El parametro '{parametro.Nombre}' " +
-                //            $"requiere que la dimension {i + 1} sea {parametro.Dimensiones[i]}, " +
-                //            $"pero se proporciono {dimensionesArgumento[i]}.");
-                //    }
-                //}
+
+                // Tipo del elemento del arreglo
+                if (!TiposCompatiblesAsignacion(parametro.Tipo, tipoArgumento))
+                {
+                    throw new Exception(
+                        $"Error semantico en linea {LineaActual()}:\n" +
+                        $"El parametro '{parametro.Nombre}' es un arreglo de tipo " +
+                        $"'{NombreTipo(parametro.Tipo)}', pero se recibio un arreglo de tipo " +
+                        $"'{NombreTipo(tipoArgumento)}'.");
+                }
+
+                // para tamaños exactos, descomentar:
+                // for (int i = 0; i < parametro.Dimensiones.Count; i++)
+                // {
+                //     if (parametro.Dimensiones[i] != dimensionesArgumento[i])
+                //     {
+                //         throw new Exception(
+                //             $"Error semantico en linea {LineaActual()}:\n" +
+                //             $"El parametro '{parametro.Nombre}' requiere que la dimension {i + 1} " +
+                //             $"sea {parametro.Dimensiones[i]}, pero se proporciono {dimensionesArgumento[i]}.");
+                //     }
+                // }
                 return;
             }
-            //Si es un valor normal, comprueba tipos
-            //if (!TiposCompatiblesAsignacion(parametro.Tipo, tipoArgumento))
-            //{
-            //    throw new Exception(
-            //        $"Error semantico en linea {LineaActual()}:\n" +
-            //        $"El parametro '{parametro.Nombre}' " +
-            //        $"es de  tipo '{NombreTipo(parametro.Tipo)}', " +
-            //        $"pero se recibio un argumento de tipo '{NombreTipo(tipoArgumento)}'.");
-            //}
+
+            // Valor escalar
             if (!TiposCompatiblesAsignacion(parametro.Tipo, tipoArgumento))
             {
                 throw new Exception(
                     $"Error semantico en linea {LineaActual()}:\n" +
-                    $"El parametro '{parametro.Nombre}' es un arreglo de tipo " +
-                    $"'{NombreTipo(parametro.Tipo)}', pero se recibio un arreglo de tipo " +
+                    $"El parametro '{parametro.Nombre}' es de tipo " +
+                    $"'{NombreTipo(parametro.Tipo)}', pero se recibio un argumento de tipo " +
                     $"'{NombreTipo(tipoArgumento)}'.");
             }
         }
@@ -2513,6 +2591,9 @@ namespace Compi1
             if (destino == origen) return true;
             //Un entero si puede convertirse a real
             if (destino == REAL_TIPO && origen == ENTERO) return true;
+            //un real si puede convertirse a entero (Se ignora la parte decimal)
+            if (destino == ENTERO && origen == REAL_TIPO) return true;
+
             return false;
         }
         // Verifica tipos numéricos para operaciones aritméticas e incrementos (++, --, +=, etc.)
