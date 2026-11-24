@@ -19,7 +19,7 @@ namespace Compi1
             #region NumLineas
             // Asegura que no haya ajuste de línea
             txtCadena.WordWrap = false;
-            
+
             //eventos que pueden mover el texto
             txtCadena.VScroll += ActualizaNumeros;
             txtCadena.HScroll += ActualizaNumeros;
@@ -69,7 +69,7 @@ namespace Compi1
         #region VARIABLES Y CONSTANTES
 
         //variables globales
-        // LISTAS
+        // LISTAS5
 
         List<int> listaTokens = new List<int>(); //almacena el token que fue reconocido
         List<string> listaLexemas = new List<string>();//almacena el texto del que fue reconocido
@@ -192,7 +192,7 @@ namespace Compi1
             { 124,124,124,124,124,124,124,124,124,124,124,126,122,124,124,124,124,124,124,124 },
             { 109,109,109,109,109,109,109,109,109,109,109,117,109,109,109,109,109,109,109,109 }
         };
-
+        
         #endregion
 
         #region TABLA DE SÍMBOLOS Y ESTRUCTURAS SEMÁNTICAS
@@ -2070,6 +2070,49 @@ namespace Compi1
         }
 
         // BLOQUE INS DIAGRAMA 27
+        //void BloqueINS()
+        //{
+        //    int lineaInicio = LineaActual();
+
+        //    if (Actual() != LLAVE_ABRE)
+        //    {
+        //        throw new Exception(
+        //            $"Error sintáctico en línea {LineaActual()}:\n" +
+        //            $"Se esperaba '{{' para iniciar un bloque.");
+        //    }
+
+        //    Recibir(LLAVE_ABRE);
+
+        //    while (Actual() != LLAVE_CIERRA)
+        //    {
+        //        // FIN DEL ARCHIVO
+        //        if (Actual() == -1)
+        //        {
+        //            throw new Exception(
+        //                $"Error sintáctico:\n" +
+        //                $"Falta '}}' para cerrar el bloque iniciado en la línea {lineaInicio}.");
+        //        }
+
+        //        // APARECIÓ FIN ANTES DE }
+        //        if (Actual() == FIN)
+        //        {
+        //            throw new Exception(
+        //                $"Error sintáctico en línea {LineaActual()}:\n" +
+        //                $"Falta '}}' para cerrar el bloque iniciado en la línea {lineaInicio}.");
+        //        }
+
+        //        // APARECIÓ SINO ANTES DE }
+        //        if (Actual() == SINO)
+        //        {
+        //            throw new Exception(
+        //                $"Error sintáctico en línea {LineaActual()}:\n" +
+        //                $"Falta '}}' para cerrar el bloque iniciado en la línea {lineaInicio}.");
+        //        }
+
+        //        Instruccion();
+        //    }
+        //    Recibir(LLAVE_CIERRA);
+        //}
         void BloqueINS()
         {
             int lineaInicio = LineaActual();
@@ -2085,7 +2128,6 @@ namespace Compi1
 
             while (Actual() != LLAVE_CIERRA)
             {
-                // FIN DEL ARCHIVO
                 if (Actual() == -1)
                 {
                     throw new Exception(
@@ -2093,7 +2135,6 @@ namespace Compi1
                         $"Falta '}}' para cerrar el bloque iniciado en la línea {lineaInicio}.");
                 }
 
-                // APARECIÓ FIN ANTES DE }
                 if (Actual() == FIN)
                 {
                     throw new Exception(
@@ -2101,16 +2142,12 @@ namespace Compi1
                         $"Falta '}}' para cerrar el bloque iniciado en la línea {lineaInicio}.");
                 }
 
-                // APARECIÓ SINO ANTES DE }
-                if (Actual() == SINO)
-                {
-                    throw new Exception(
-                        $"Error sintáctico en línea {LineaActual()}:\n" +
-                        $"Falta '}}' para cerrar el bloque iniciado en la línea {lineaInicio}.");
-                }
+                // NO tratar SINO aquí como "falta }"
+                // Instruccion() lanzará: sino sin bloque SI válido
 
                 Instruccion();
             }
+
             Recibir(LLAVE_CIERRA);
         }
 
@@ -2302,20 +2339,73 @@ namespace Compi1
         //        }
         //    }
         //}
+        //void Decision()
+        //{
+        //    Recibir(SI);
+        //    if (Actual() != PAR_ABRE)
+        //    {
+        //        throw new Exception(
+        //            $"Error sintáctico en línea {LineaActual()}:\n" +
+        //            $"Se esperaba '(' después de 'si'.");
+        //    }
+
+        //    Recibir(PAR_ABRE);
+
+        //    int tipoCondicion = Expresion();
+
+        //    if (tipoCondicion != LOGICO)
+        //    {
+        //        throw new Exception(
+        //            $"Error semantico en linea {LineaActual()}:\n" +
+        //            $"La condición de 'si' debe ser de tipo logico, " +
+        //            $"pero se obtuvo '{NombreTipo(tipoCondicion)}'.");
+        //    }
+
+        //    if (Actual() != PAR_CIERRA)
+        //    {
+        //        throw new Exception(
+        //            $"Error sintáctico en línea {LineaActual()}:\n" +
+        //            $"Falta ')' para cerrar la condición del SI.");
+        //    }
+
+        //    Recibir(PAR_CIERRA);
+
+        //    if (Actual() != ENTONCES)
+        //    {
+        //        throw new Exception(
+        //            $"Error sintáctico en línea {LineaActual()}:\n" +
+        //            $"Falta la palabra reservada 'entonces'.");
+        //    }
+
+        //    Recibir(ENTONCES);
+
+        //    if (Actual() == LLAVE_ABRE)
+        //        BloqueINS();
+        //    else
+        //        Instruccion();
+
+        //    if (Actual() == SINO)
+        //    {
+        //        Recibir(SINO);
+
+        //        if (Actual() == LLAVE_ABRE)
+        //            BloqueINS();
+        //        else
+        //            Instruccion();
+        //    }
+        //}
         void Decision()
         {
             Recibir(SI);
+
             if (Actual() != PAR_ABRE)
-            {
                 throw new Exception(
                     $"Error sintáctico en línea {LineaActual()}:\n" +
                     $"Se esperaba '(' después de 'si'.");
-            }
 
             Recibir(PAR_ABRE);
 
             int tipoCondicion = Expresion();
-
             if (tipoCondicion != LOGICO)
             {
                 throw new Exception(
@@ -2325,36 +2415,41 @@ namespace Compi1
             }
 
             if (Actual() != PAR_CIERRA)
-            {
                 throw new Exception(
                     $"Error sintáctico en línea {LineaActual()}:\n" +
                     $"Falta ')' para cerrar la condición del SI.");
-            }
 
             Recibir(PAR_CIERRA);
 
             if (Actual() != ENTONCES)
-            {
                 throw new Exception(
                     $"Error sintáctico en línea {LineaActual()}:\n" +
                     $"Falta la palabra reservada 'entonces'.");
-            }
 
             Recibir(ENTONCES);
 
+            // Solo si el entonces es BLOQUE { } se permite el sino
             if (Actual() == LLAVE_ABRE)
-                BloqueINS();
-            else
-                Instruccion();
-
-            if (Actual() == SINO)
             {
-                Recibir(SINO);
+                BloqueINS();
 
-                if (Actual() == LLAVE_ABRE)
-                    BloqueINS();
-                else
-                    Instruccion();
+                if (Actual() == SINO)
+                {
+                    Recibir(SINO);
+
+                    if (Actual() == LLAVE_ABRE)
+                        BloqueINS();
+                    else
+                        Instruccion();
+                }
+            }
+            else
+            {
+                // Una sola instrucción: el si TERMINA aquí (sin sino)
+                Instruccion();
+                // Si el siguiente token es SINO, no se consume aquí:
+                // caerá en Instruccion() y marcará:
+                // "sino apareció sin un bloque SI válido"
             }
         }
 
