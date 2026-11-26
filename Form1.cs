@@ -466,48 +466,6 @@ namespace Compi1
         #region ANALIZADOR SINTÁCTICO - REGLAS DE LA GRAMÁTICA
 
         // PROGRAMA DIAGRAMA 14
-        //void Programa()
-        //{
-        //    Recibir(PROYECTO);
-
-        //    Recibir(ID);
-
-        //    Recibir(PUNTOCOMA);
-
-        //    while (Actual() != INICIO &&
-        //           Actual() != -1)
-        //    {
-        //        // ERROR: TEXTO SIN #
-        //        if (Actual() == ID)
-        //        {
-        //            throw new Exception(
-        //                $"Error sintáctico en línea {LineaActual()}: " +
-        //                $"Se esperaba '#' para comentario");
-        //        }
-
-        //        // DECLARACIONES
-        //        if (EsTipo())
-        //        {
-        //            DeclaracionVar();
-        //        }
-
-        //        // FUNCIONES
-        //        else if (Actual() == FUNCION)
-        //        {
-        //            Funcion();
-        //        }
-
-        //        // ERROR
-        //        else
-        //        {
-        //            throw new Exception(
-        //                $"Error sintáctico en línea {LineaActual()}: " +
-        //                $"Token inválido cerca de '{LexActual()}'");
-        //        }
-        //    }
-
-        //    BloquePrincipal();
-        //}
         void Programa()
         {
             Recibir(PROYECTO);
@@ -711,98 +669,6 @@ namespace Compi1
 
         // FUNCION DIAGRAMA 18
         //SEMANTICA REALICE CAMBIOS
-        //void Funcion()
-        //{
-        //    //Guarda la linea antes de avanzar
-        //    int lineaFuncion = LineaActual();
-
-        //    Recibir(FUNCION);
-        //    //GUARDA EL TIPO DE RETORNO
-        //    int tipoRetorno = Actual();
-
-        //    TipoDato();
-        //    //Guardara el nombre de la funcion
-        //    string nombre = LexActual();
-
-        //    Recibir(ID);
-
-        //    Recibir(PAR_ABRE);
-        //    //OBTIENE LOS PARAMETROS
-        //    List<Simbolo> parametros = new List<Simbolo>();
-        //    if (EsTipo())
-        //    {
-        //        parametros = Parametros();
-        //    }
-
-        //    Recibir(PAR_CIERRA);
-
-        //    ////Checa si la funcion ya fue declarada 
-        //    //if (tablaFunciones.ContainsKey(nombre))
-        //    //{
-        //    //    throw new Exception(
-        //    //        $"Error semantico en linea {LineaActual()}:\n" +
-        //    //        $"La función '{nombre}' ya ha sido declarada.");
-        //    //}
-        //    ////Registra funcion en la tabla de funciones
-        //    //tablaFunciones.Add(nombre, new FuncionSimbolo
-        //    //{
-        //    //    Nombre = nombre,
-        //    //    TipoRetorno = tipoRetorno,
-        //    //    Linea = lineaFuncion,
-        //    //    Parametros = parametros
-        //    //});
-
-        //    ////crear nuevo ambito local
-        //    //tablaLocal = tablaFunciones[nombre].Locales; //new Dictionary<string, Simbolo>(StringComparer.OrdinalIgnoreCase);
-        //    ////registra los parametros dentro del ambito local
-        //    //foreach (Simbolo parametro in parametros)
-        //    //{
-        //    //    if (tablaLocal.ContainsKey(parametro.Nombre))
-        //    //    {
-        //    //        throw new Exception(
-        //    //            $"Error semantico en linea{parametro.Linea}:\n" +
-        //    //            $"El parametro '{parametro.Nombre}' " +
-        //    //            $"Ya fue declarado en esta funcion");
-        //    //    }
-        //    //    tablaLocal.Add(parametro.Nombre, parametro);
-        //    //}
-
-        //    //// BLOQUE DE FUNCION
-        //    //BloqueFuncion();
-        //    ////al terminar la funcion ya no existe un ambito local activo
-        //    //tablaLocal = null;
-        //    // La firma ya se registró en la pasada 1
-        //    if (!tablaFunciones.ContainsKey(nombre))
-        //    {
-        //        tablaFunciones.Add(nombre, new FuncionSimbolo
-        //        {
-        //            Nombre = nombre,
-        //            TipoRetorno = tipoRetorno,
-        //            Linea = lineaFuncion,
-        //            Parametros = parametros
-        //        });
-        //    }
-
-        //    tablaLocal = tablaFunciones[nombre].Locales;
-        //    tablaLocal.Clear();
-        //    TipoRetornoActual = tablaFunciones[nombre].TipoRetorno;
-        //    huboRegresa = false;
-
-        //    foreach (Simbolo parametro in tablaFunciones[nombre].Parametros)
-        //    {
-        //        if (tablaLocal.ContainsKey(parametro.Nombre))
-        //        {
-        //            throw new Exception(
-        //                $"Error semantico en linea {parametro.Linea}:\n" +
-        //                $"El parametro '{parametro.Nombre}' ya fue declarado en esta funcion");
-        //        }
-        //        tablaLocal.Add(parametro.Nombre, parametro);
-        //    }
-
-        //    BloqueFuncion();
-        //    TipoRetornoActual = VACIA;
-        //    tablaLocal = null;
-        //}
         void Funcion()
         {
             int lineaFuncion = LineaActual();
@@ -870,23 +736,6 @@ namespace Compi1
         //AGREGAR SEMANTICA, PERMITIR QUE SE PUEDAN DECLARAR VARIABLES EN CUALQUIER LUGAR DE LA FUNCION
         void BloqueFuncion()
         {
-            //Recibir(INICIO);
-
-            //// DECLARACIONES
-            //while (EsTipo())
-            //{
-            //    DeclaracionVar();
-
-            //}
-
-            //// INSTRUCCIONES
-            //while (Actual() != FIN &&
-            //       Actual() != -1)
-            //{
-            //    Instruccion();
-            //}
-
-            //Recibir(FIN);
             Recibir(INICIO);
 
             while (Actual() != FIN && Actual() != -1)
@@ -974,10 +823,7 @@ namespace Compi1
             {
                 DeclaracionVar();
             }
-            //else if (Actual() == ID)
-            //{
-            //    Asignacion();
-            //}
+
             else if (Actual() == ID)
             {
                 if (indice + 1 < listaTokens.Count &&
@@ -1019,51 +865,7 @@ namespace Compi1
                 Recibir(ROMPER);
                 Recibir(PUNTOCOMA);
             }
-            // else if (Actual() == REGRESA)
-            //{
-            //    Recibir(REGRESA);
-            //    Expresion();
-            //    Recibir(PUNTOCOMA);
-            //}
-            //else if (Actual() == REGRESA)
-            //{
-            //    Recibir(REGRESA);
 
-            //    if (tablaLocal == null)
-            //    {
-            //        throw new Exception(
-            //            $"Error semantico en linea {LineaActual()}:\n" +
-            //            $"'regresa' solo puede usarse dentro de una función.");
-            //    }
-
-            //    // Función vacia: regresa; sin expresión
-            //    if (TipoRetornoActual == VACIA)
-            //    {
-            //        if (Actual() != PUNTOCOMA)
-            //        {
-            //            throw new Exception(
-            //                $"Error semantico en linea {LineaActual()}:\n" +
-            //                $"Una función de tipo 'vacia' no puede devolver un valor.");
-            //        }
-            //        Recibir(PUNTOCOMA);
-            //    }
-            //    else
-            //    {
-            //        int tipoExpresion = Expresion();
-
-            //        if (!TiposCompatiblesAsignacion(TipoRetornoActual, tipoExpresion))
-            //        {
-            //            throw new Exception(
-            //                $"Error semantico en linea {LineaActual()}:\n" +
-            //                $"No se puede regresar un valor de tipo '{NombreTipo(tipoExpresion)}' " +
-            //                $"en una función de tipo '{NombreTipo(TipoRetornoActual)}'.");
-            //        }
-
-            //        Recibir(PUNTOCOMA);
-            //        huboRegresa = true;
-            //    }
-
-            //}
             else if (Actual() == REGRESA)
             {
                 Recibir(REGRESA);
@@ -1152,123 +954,6 @@ namespace Compi1
 
         // LECTURA DIAGRAMA 20
         //SEMANTICA: MODIFICAR PARA QUE PERMITA LEER ARREGLOS DE HASTA 2 DIMENSIONES
-        //void Lectura()
-        //{
-        //    Recibir(LEER);
-
-        //    if (Actual() != PAR_ABRE)
-        //        ErrorParentesisAbre("de leer");
-
-        //    Recibir(PAR_ABRE);
-
-        //    // Cadena que se muestra antes de leer
-        //    if (Actual() == CADENA_TXT)
-        //    {
-        //        Recibir(CADENA_TXT);
-        //        Recibir(COMA);
-        //    }
-        //    // PRIMER IDENTIFICADOR
-        //    if (Actual() != ID)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintactico en linea {LineaActual()}:\n" +
-        //            $"Se esperaba un identificador en la instruccion leer.");
-        //    }
-
-        //    string nombre = LexActual();
-
-        //    // Verifica que exista
-        //    //if (!tablaSimbolos.ContainsKey(nombre))
-        //    //{
-        //    //    throw new Exception(
-        //    //        $"Error semantico en linea {LineaActual()}:\n" +
-        //    //        $"El identificador '{nombre}' no ha sido declarado.");
-        //    //}
-
-        //    Simbolo simbolo = ObtenerSimbolo(nombre);
-
-        //    Recibir(ID);
-
-        //    // Si utiliza indices, es un arreglo
-        //    if (Actual() == CORCHETE_ABRE)
-        //    {
-        //        LeerIndicesArreglo(simbolo);
-        //    }
-        //    else
-        //    {
-        //        // Un arreglo no se puede leer si no tiene indices
-        //        if (simbolo.EsArreglo)
-        //        {
-        //            throw new Exception(
-        //                $"Error semantico en linea {LineaActual()}:\n" +
-        //                $"El arreglo '{nombre}' requiere " +
-        //                $"{simbolo.Dimensiones.Count} indice(s).");
-        //        }
-        //    }
-
-        //    // SIGUIENTES IDENTIFICADORES
-        //    while (Actual() == COMA)
-        //    {
-        //        Recibir(COMA);
-
-        //        if (Actual() != ID)
-        //        {
-        //            throw new Exception(
-        //                $"Error sintactico en linea {LineaActual()}:\n" +
-        //                $"Se esperaba un identificador despues de ','.");
-        //        }
-
-        //        nombre = LexActual();
-
-        //        // Verificar que exista
-        //        if (!tablaSimbolos.ContainsKey(nombre))
-        //        {
-        //            throw new Exception(
-        //                $"Error semantico en linea {LineaActual()}:\n" +
-        //                $"El identificador '{nombre}' no ha sido declarado.");
-        //        }
-
-        //        simbolo = tablaSimbolos[nombre];
-
-        //        Recibir(ID);
-
-        //        // Uso de arreglo
-        //        if (Actual() == CORCHETE_ABRE)
-        //        {
-        //            LeerIndicesArreglo(simbolo);
-        //        }
-        //        else
-        //        {
-        //            // Si es arreglo debe utilizar indices
-        //            if (simbolo.EsArreglo)
-        //            {
-        //                throw new Exception(
-        //                    $"Error semantico en linea {LineaActual()}:\n" +
-        //                    $"El arreglo '{nombre}' requiere " +
-        //                    $"{simbolo.Dimensiones.Count} indice(s).");
-        //            }
-        //        }
-        //    }
-        //    // CIERRE DE LEER
-        //    if (Actual() != PAR_CIERRA)
-        //        ErrorParentesisCierra("la instrucción leer");
-
-        //    Recibir(PAR_CIERRA);
-
-        //    if (Actual() == PAR_CIERRA)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintactico en linea {LineaActual()}:\n" +
-        //            $"Se encontro ')' sin una apertura correspondiente.");
-        //    }
-
-        //    if (Actual() != PUNTOCOMA)
-        //    {
-        //        ErrorPuntoComa();
-        //    }
-
-        //    Recibir(PUNTOCOMA);
-        //}
         void Lectura()
         {
             Recibir(LEER);
@@ -1406,39 +1091,6 @@ namespace Compi1
         }
 
         // WHILE
-        //void While()
-        //{
-        //    Recibir(MIENTRAS);
-
-        //    if (Actual() != PAR_ABRE)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Se esperaba '(' después de 'mientras'.");
-        //    }
-
-        //    Recibir(PAR_ABRE);
-
-        //    Expresion();
-
-        //    if (Actual() != PAR_CIERRA)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Falta ')' para cerrar la condición de 'mientras'.");
-        //    }
-
-        //    Recibir(PAR_CIERRA);
-
-        //    if (Actual() != LLAVE_ABRE)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Se esperaba '{{' para iniciar el bloque del MIENTRAS.");
-        //    }
-
-        //    BloqueINS();
-        //}
         void While()
         {
             Recibir(MIENTRAS);
@@ -1483,41 +1135,6 @@ namespace Compi1
         }
 
         // DO WHILE
-        //void DoWhile()
-        //{
-        //    Recibir(HACER);
-
-        //    if (Actual() != LLAVE_ABRE)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Se esperaba '{{' para iniciar el bloque del HACER.");
-        //    }
-
-        //    BloqueINS();
-
-        //    Recibir(MIENTRAS);
-
-        //    if (Actual() != PAR_ABRE)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Se esperaba '(' después de 'mientras'.");
-        //    }
-
-        //    Recibir(PAR_ABRE);
-
-        //    Expresion();
-
-        //    if (Actual() != PAR_CIERRA)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Falta ')' para cerrar la condición de 'mientras'.");
-        //    }
-
-        //    Recibir(PAR_CIERRA);
-        //}
         void DoWhile()
         {
             Recibir(HACER);
@@ -1598,14 +1215,7 @@ namespace Compi1
             // Guarda la información del identificador
             string nombre = LexActual();
             int linea = LineaActual();
-            // Verificar que exista
-            //if (!tablaSimbolos.ContainsKey(nombre))
-            //{
-            //    throw new Exception(
-            //        $"Error semantico en linea {linea}:\n" +
-            //        $"El identificador '{nombre}' no ha sido declarado.");
-            //}
-
+            
             Simbolo simbolo = ObtenerSimbolo(nombre);
 
             Recibir(ID);
@@ -2070,49 +1680,6 @@ namespace Compi1
         }
 
         // BLOQUE INS DIAGRAMA 27
-        //void BloqueINS()
-        //{
-        //    int lineaInicio = LineaActual();
-
-        //    if (Actual() != LLAVE_ABRE)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Se esperaba '{{' para iniciar un bloque.");
-        //    }
-
-        //    Recibir(LLAVE_ABRE);
-
-        //    while (Actual() != LLAVE_CIERRA)
-        //    {
-        //        // FIN DEL ARCHIVO
-        //        if (Actual() == -1)
-        //        {
-        //            throw new Exception(
-        //                $"Error sintáctico:\n" +
-        //                $"Falta '}}' para cerrar el bloque iniciado en la línea {lineaInicio}.");
-        //        }
-
-        //        // APARECIÓ FIN ANTES DE }
-        //        if (Actual() == FIN)
-        //        {
-        //            throw new Exception(
-        //                $"Error sintáctico en línea {LineaActual()}:\n" +
-        //                $"Falta '}}' para cerrar el bloque iniciado en la línea {lineaInicio}.");
-        //        }
-
-        //        // APARECIÓ SINO ANTES DE }
-        //        if (Actual() == SINO)
-        //        {
-        //            throw new Exception(
-        //                $"Error sintáctico en línea {LineaActual()}:\n" +
-        //                $"Falta '}}' para cerrar el bloque iniciado en la línea {lineaInicio}.");
-        //        }
-
-        //        Instruccion();
-        //    }
-        //    Recibir(LLAVE_CIERRA);
-        //}
         void BloqueINS()
         {
             int lineaInicio = LineaActual();
@@ -2157,12 +1724,6 @@ namespace Compi1
             if (Actual() == ID)
             {
                 string nombre = LexActual();
-                //if (!tablaSimbolos.ContainsKey(nombre))
-                //{
-                //    throw new Exception(
-                //        $"Error semantico en linea {LineaActual()}:\n" +
-                //        $"El identificador '{nombre}' no ha sido declarado.");
-                //}
 
                 Simbolo simbolo = ObtenerSimbolo(nombre);
                 
@@ -2230,10 +1791,6 @@ namespace Compi1
             {
                 ResultadoExpresion argumento = ArgumentoFuncion();
                 ////obtiene el tipo del primer argumento
-                //int tipoArgumento = Expresion();
-                ////por el momento solo una expresion siempre representa un valor, no un arreglo completo
-                //bool esArregloArgumento = false;
-                //verifica que todavia exista un parametro
                 if (cantidadArgumentos >= funcion.Parametros.Count)
                 {
                     throw new Exception(
@@ -2339,120 +1896,6 @@ namespace Compi1
                 }
             }
         }
-        //void Decision()
-        //{
-        //    Recibir(SI);
-        //    if (Actual() != PAR_ABRE)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Se esperaba '(' después de 'si'.");
-        //    }
-
-        //    Recibir(PAR_ABRE);
-
-        //    int tipoCondicion = Expresion();
-
-        //    if (tipoCondicion != LOGICO)
-        //    {
-        //        throw new Exception(
-        //            $"Error semantico en linea {LineaActual()}:\n" +
-        //            $"La condición de 'si' debe ser de tipo logico, " +
-        //            $"pero se obtuvo '{NombreTipo(tipoCondicion)}'.");
-        //    }
-
-        //    if (Actual() != PAR_CIERRA)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Falta ')' para cerrar la condición del SI.");
-        //    }
-
-        //    Recibir(PAR_CIERRA);
-
-        //    if (Actual() != ENTONCES)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Falta la palabra reservada 'entonces'.");
-        //    }
-
-        //    Recibir(ENTONCES);
-
-        //    if (Actual() == LLAVE_ABRE)
-        //        BloqueINS();
-        //    else
-        //        Instruccion();
-
-        //    if (Actual() == SINO)
-        //    {
-        //        Recibir(SINO);
-
-        //        if (Actual() == LLAVE_ABRE)
-        //            BloqueINS();
-        //        else
-        //            Instruccion();
-        //    }
-        //}
-
-        //void Decision()
-        //{
-        //    Recibir(SI);
-
-        //    if (Actual() != PAR_ABRE)
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Se esperaba '(' después de 'si'.");
-
-        //    Recibir(PAR_ABRE);
-
-        //    int tipoCondicion = Expresion();
-        //    if (tipoCondicion != LOGICO)
-        //    {
-        //        throw new Exception(
-        //            $"Error semantico en linea {LineaActual()}:\n" +
-        //            $"La condición de 'si' debe ser de tipo logico, " +
-        //            $"pero se obtuvo '{NombreTipo(tipoCondicion)}'.");
-        //    }
-
-        //    if (Actual() != PAR_CIERRA)
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Falta ')' para cerrar la condición del SI.");
-
-        //    Recibir(PAR_CIERRA);
-
-        //    if (Actual() != ENTONCES)
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Falta la palabra reservada 'entonces'.");
-
-        //    Recibir(ENTONCES);
-
-        //    // Solo si el entonces es BLOQUE { } se permite el sino
-        //    if (Actual() == LLAVE_ABRE)
-        //    {
-        //        BloqueINS();
-
-        //        if (Actual() == SINO)
-        //        {
-        //            Recibir(SINO);
-
-        //            if (Actual() == LLAVE_ABRE)
-        //                BloqueINS();
-        //            else
-        //                Instruccion();
-        //        }
-        //    }
-        //    else
-        //    {
-        //        // Una sola instrucción: el si TERMINA aquí (sin sino)
-        //        Instruccion();
-        //        // Si el siguiente token es SINO, no se consume aquí:
-        //        // caerá en Instruccion() y marcará:
-        //        // "sino apareció sin un bloque SI válido"
-        //    }
-        //}
 
         #endregion
 
@@ -2484,12 +1927,6 @@ namespace Compi1
         //Busca un símbolo primero en el ámbito local activo y luego en el global
         Simbolo ObtenerSimbolo(string nombre)
         {
-            //MessageBox.Show(
-            //    "Buscando: " + nombre +
-            //    "\n tabla local: " + (tablaLocal == null ? "NULL" : "ACTIVA") +
-            //    "\nCantidad local: " + (tablaLocal == null ? 0 : tablaLocal.Count));
-            
-
             //Primero buscara en el ambito local
             if (tablaLocal != null && tablaLocal.ContainsKey(nombre))
             {
@@ -2502,9 +1939,6 @@ namespace Compi1
             }
 
             ////si no encuentra 
-            //throw new Exception(
-            //    $"Error semantico en linea {LineaActual()}:\n" +
-            //    $"El identificador '{nombre}' no ha sido declarado.");
             if (tablaFunciones.ContainsKey(nombre))
             {
                 throw new Exception(
@@ -2537,69 +1971,6 @@ namespace Compi1
         }
 
         // Comprueba que los argumentos pasados a una función coincidan en tipo y dimensiones con sus parámetros
-        //void ValidarParametro(Simbolo parametro, int tipoArgumento, bool esArregloArgumento, List<int> dimensionesArgumento)
-        //{
-        //    //verifica si ambos son arreglos o valores normales
-        //    if (parametro.EsArreglo != esArregloArgumento)
-        //    {
-        //        throw new Exception(
-        //            $"Error semantico en linea {LineaActual()}:\n" +
-        //            $"El parametro '{parametro.Nombre}' " +
-        //            $"requiere {(parametro.EsArreglo ? "un arreglo" : "un valor")}, " +
-        //            $"pero se proporcionó {(esArregloArgumento ? "un arreglo" : "un valor")}.");
-        //    }
-        //    //Si es un arreglo, verifica las dimensiones
-        //    if (parametro.EsArreglo)
-        //    {
-        //        if (dimensionesArgumento == null)
-        //        {
-        //            throw new Exception(
-        //                $"Error semantico en linea {LineaActual()}:\n" +
-        //                $"El parametro '{parametro.Nombre}' " +
-        //                $"requiere dimensiones, " +
-        //                $"pero no se proporcionaron.");
-        //        }
-        //        //Compara cantidad de dimensiones
-        //        if (parametro.Dimensiones.Count != dimensionesArgumento.Count)
-        //        {
-        //            throw new Exception(
-        //                $"Error semantico en linea {LineaActual()}:\n" +
-        //                $"El parametro '{parametro.Nombre}' " +
-        //                $"requiere {parametro.Dimensiones.Count} dimensiones, " +
-        //                $"pero se proporcionaron {dimensionesArgumento.Count}.");
-        //        }
-        //        //compara el tamaño de cada dimension
-        //        //for (int i = 0; i < parametro.Dimensiones.Count; i++)
-        //        //{
-        //        //    if (parametro.Dimensiones[i] != dimensionesArgumento[i])
-        //        //    {
-        //        //        throw new Exception(
-        //        //            $"Error semantico en linea {LineaActual()}:\n" +
-        //        //            $"El parametro '{parametro.Nombre}' " +
-        //        //            $"requiere que la dimension {i + 1} sea {parametro.Dimensiones[i]}, " +
-        //        //            $"pero se proporciono {dimensionesArgumento[i]}.");
-        //        //    }
-        //        //}
-        //        return;
-        //    }
-        //    //Si es un valor normal, comprueba tipos
-        //    //if (!TiposCompatiblesAsignacion(parametro.Tipo, tipoArgumento))
-        //    //{
-        //    //    throw new Exception(
-        //    //        $"Error semantico en linea {LineaActual()}:\n" +
-        //    //        $"El parametro '{parametro.Nombre}' " +
-        //    //        $"es de  tipo '{NombreTipo(parametro.Tipo)}', " +
-        //    //        $"pero se recibio un argumento de tipo '{NombreTipo(tipoArgumento)}'.");
-        //    //}
-        //    if (!TiposCompatiblesAsignacion(parametro.Tipo, tipoArgumento))
-        //    {
-        //        throw new Exception(
-        //            $"Error semantico en linea {LineaActual()}:\n" +
-        //            $"El parametro '{parametro.Nombre}' es un argumento de tipo " +
-        //            $"'{NombreTipo(parametro.Tipo)}', pero se recibio un argumento de tipo " +
-        //            $"'{NombreTipo(tipoArgumento)}'.");
-        //    }
-        //}
         void ValidarParametro(Simbolo parametro, int tipoArgumento, bool esArregloArgumento, List<int> dimensionesArgumento)
         {
             if (parametro.EsArreglo != esArregloArgumento)
@@ -2639,18 +2010,6 @@ namespace Compi1
                         $"'{NombreTipo(parametro.Tipo)}', pero se recibio un arreglo de tipo " +
                         $"'{NombreTipo(tipoArgumento)}'.");
                 }
-
-                // para tamaños exactos, descomentar:
-                // for (int i = 0; i < parametro.Dimensiones.Count; i++)
-                // {
-                //     if (parametro.Dimensiones[i] != dimensionesArgumento[i])
-                //     {
-                //         throw new Exception(
-                //             $"Error semantico en linea {LineaActual()}:\n" +
-                //             $"El parametro '{parametro.Nombre}' requiere que la dimension {i + 1} " +
-                //             $"sea {parametro.Dimensiones[i]}, pero se proporciono {dimensionesArgumento[i]}.");
-                //     }
-                // }
                 return;
             }
 
@@ -2793,61 +2152,6 @@ namespace Compi1
 
         //SEMANTICA: AGREGUE LeerIndicesArreglo
         // Verifica que los accesos por índice [i][j] coincidan en tipo (entero) y dimensión con la variable
-        //void LeerIndicesArreglo(Simbolo simbolo)
-        //{
-        //    int cantidadIndices = 0;
-
-        //    while (Actual() == CORCHETE_ABRE)
-        //    {
-        //        // No se puede usar más dimensiones
-        //        // de las ya declaradas
-        //        if (!simbolo.EsArreglo)
-        //        {
-        //            throw new Exception(
-        //                $"Error semantico en linea {LineaActual()}:\n" +
-        //                $"El identificador '{simbolo.Nombre}' no es un arreglo.");
-        //        }
-
-        //        // Ya se utilizaron todas las dimensiones
-        //        if (cantidadIndices >= simbolo.Dimensiones.Count)
-        //        {
-        //            throw new Exception(
-        //                $"Error semantico en linea {LineaActual()}:\n" +
-        //                $"El arreglo '{simbolo.Nombre}' tiene " +
-        //                $"{simbolo.Dimensiones.Count} dimension(es), " +
-        //                $"pero se estan usando mas indices de los permitidos.");
-        //        }
-
-        //        Recibir(CORCHETE_ABRE);
-
-        //        // El indice debe ser entero
-        //        int tipoIndice = Expresion();
-
-        //        if (tipoIndice != ENTERO)
-        //        {
-        //            throw new Exception(
-        //                $"Error semantico en linea {LineaActual()}:\n" +
-        //                $"El indice del arreglo '{simbolo.Nombre}' " +
-        //                $"debe ser de tipo entero.");
-        //        }
-
-        //        Recibir(CORCHETE_CIERRA);
-
-        //        // Ya se utilizó este índice
-        //        cantidadIndices++;
-        //    }
-
-        //    // Verificar que se hayan utilizado todas las dimensiones necesarias
-        //    if (simbolo.EsArreglo &&
-        //        cantidadIndices != simbolo.Dimensiones.Count)
-        //    {
-        //        throw new Exception(
-        //            $"Error semantico en linea {LineaActual()}:\n" +
-        //            $"El arreglo '{simbolo.Nombre}' requiere " +
-        //            $"{simbolo.Dimensiones.Count} indice(s) " +
-        //            $"para acceder a un elemento.");
-        //    }
-        //}
         void LeerIndicesArreglo(Simbolo simbolo)
         {
             int cantidadIndices = 0;
@@ -2872,53 +2176,6 @@ namespace Compi1
 
                 Recibir(CORCHETE_ABRE);
 
-                // Capturar valor constante del índice (incluye +n y -n)
-                //int? valorIndice = null;
-
-                //if (Actual() == NUM)
-                //{
-                //    valorIndice = int.Parse(LexActual());
-                //}
-                //else if (Actual() == 108 && // -
-                //         indice + 1 < listaTokens.Count &&
-                //         listaTokens[indice + 1] == NUM)
-                //{
-                //    valorIndice = -int.Parse(listaLexemas[indice + 1]);
-                //}
-                //else if (Actual() == 107 && // +
-                //         indice + 1 < listaTokens.Count &&
-                //         listaTokens[indice + 1] == NUM)
-                //{
-                //    valorIndice = int.Parse(listaLexemas[indice + 1]);
-                //}
-
-                //// El índice debe ser entero (Expresion consume los tokens)
-                //int tipoIndice = Expresion();
-
-                //if (tipoIndice != ENTERO)
-                //{
-                //    throw new Exception(
-                //        $"Error semantico en linea {LineaActual()}:\n" +
-                //        $"El indice del arreglo '{simbolo.Nombre}' " +
-                //        $"debe ser de tipo entero.");
-                //}
-
-                //// Validar rango solo cuando el índice es constante
-                //if (valorIndice.HasValue)
-                //{
-                //    int tamano = simbolo.Dimensiones[cantidadIndices];
-
-                //    if (valorIndice.Value < 0 || valorIndice.Value >= tamano)
-                //    {
-                //        throw new Exception(
-                //            $"Error semantico en linea {LineaActual()}:\n" +
-                //            $"El índice {valorIndice.Value} está fuera de rango para el arreglo '{simbolo.Nombre}'.\n" +
-                //            $"La dimensión {cantidadIndices + 1} tiene tamaño {tamano} " +
-                //            $"(valores válidos: 0..{tamano - 1}).");
-                //    }
-                //}
-                // Solo capturar si el índice es un literal simple: [n], [-n] o [+n]
-                // No capturar expresiones: [3/3], [i+1], etc.
                 int? valorIndice = null;
 
                 if (Actual() == NUM &&
