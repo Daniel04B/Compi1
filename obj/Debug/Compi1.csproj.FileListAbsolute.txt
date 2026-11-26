@@ -9,3 +9,4 @@ C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES
 C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.exe
 C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.pdb
 C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.exe.config
+C:\Users\HP\OneDrive - huatabampo.tecnm.mx\Escritorio\ITHUA\SEMESTRE 6\LENGUAJES Y AUTOMATAS 1\Compi1\obj\Debug\Compi1.Inicio.resources
