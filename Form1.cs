@@ -2280,65 +2280,65 @@ namespace Compi1
         }
 
         // DIAGRAMA 28 DECISIONES
-        //void Decision()
-        //{
-        //    Recibir(SI);
+        void Decision()
+        {
+            Recibir(SI);
 
-        //    if (Actual() != PAR_ABRE)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Se esperaba '(' después de 'si'.");
-        //    }
+            if (Actual() != PAR_ABRE)
+            {
+                throw new Exception(
+                    $"Error sintáctico en línea {LineaActual()}:\n" +
+                    $"Se esperaba '(' después de 'si'.");
+            }
 
-        //    Recibir(PAR_ABRE);
+            Recibir(PAR_ABRE);
 
-        //    Expresion();
+            Expresion();
 
-        //    if (Actual() != PAR_CIERRA)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Falta ')' para cerrar la condición del SI.");
-        //    }
+            if (Actual() != PAR_CIERRA)
+            {
+                throw new Exception(
+                    $"Error sintáctico en línea {LineaActual()}:\n" +
+                    $"Falta ')' para cerrar la condición del SI.");
+            }
 
-        //    Recibir(PAR_CIERRA);
+            Recibir(PAR_CIERRA);
 
-        //    if (Actual() != ENTONCES)
-        //    {
-        //        throw new Exception(
-        //            $"Error sintáctico en línea {LineaActual()}:\n" +
-        //            $"Falta la palabra reservada 'entonces'.");
-        //    }
+            if (Actual() != ENTONCES)
+            {
+                throw new Exception(
+                    $"Error sintáctico en línea {LineaActual()}:\n" +
+                    $"Falta la palabra reservada 'entonces'.");
+            }
 
-        //    Recibir(ENTONCES);
+            Recibir(ENTONCES);
 
-        //    // ENTONCES -> instrucción o bloque
-        //    if (Actual() == LLAVE_ABRE)
-        //    {
-        //        BloqueINS();
-        //    }
-        //    else
-        //    {
-        //        Instruccion();
-        //    }
+            // ENTONCES -> instrucción o bloque
+            if (Actual() == LLAVE_ABRE)
+            {
+                BloqueINS();
+            }
+            else
+            {
+                Instruccion();
+            }
 
-        //    // SINO opcional
-        //    if (Actual() == SINO)
-        //    {
-        //        Recibir(SINO);
+            // SINO opcional
+            if (Actual() == SINO)
+            {
+                Recibir(SINO);
 
-        //        // SINO -> instrucción o bloque
-        //        if (Actual() == LLAVE_ABRE)
-        //        {
-        //            BloqueINS();
-        //        }
-        //        else
-        //        {
-        //            Instruccion();
-        //        }
-        //    }
-        //}
+                // SINO -> instrucción o bloque
+                if (Actual() == LLAVE_ABRE)
+                {
+                    BloqueINS();
+                }
+                else
+                {
+                    Instruccion();
+                }
+            }
+        }
         //void Decision()
         //{
         //    Recibir(SI);
@@ -2394,64 +2394,65 @@ namespace Compi1
         //            Instruccion();
         //    }
         //}
-        void Decision()
-        {
-            Recibir(SI);
 
-            if (Actual() != PAR_ABRE)
-                throw new Exception(
-                    $"Error sintáctico en línea {LineaActual()}:\n" +
-                    $"Se esperaba '(' después de 'si'.");
+        //void Decision()
+        //{
+        //    Recibir(SI);
 
-            Recibir(PAR_ABRE);
+        //    if (Actual() != PAR_ABRE)
+        //        throw new Exception(
+        //            $"Error sintáctico en línea {LineaActual()}:\n" +
+        //            $"Se esperaba '(' después de 'si'.");
 
-            int tipoCondicion = Expresion();
-            if (tipoCondicion != LOGICO)
-            {
-                throw new Exception(
-                    $"Error semantico en linea {LineaActual()}:\n" +
-                    $"La condición de 'si' debe ser de tipo logico, " +
-                    $"pero se obtuvo '{NombreTipo(tipoCondicion)}'.");
-            }
+        //    Recibir(PAR_ABRE);
 
-            if (Actual() != PAR_CIERRA)
-                throw new Exception(
-                    $"Error sintáctico en línea {LineaActual()}:\n" +
-                    $"Falta ')' para cerrar la condición del SI.");
+        //    int tipoCondicion = Expresion();
+        //    if (tipoCondicion != LOGICO)
+        //    {
+        //        throw new Exception(
+        //            $"Error semantico en linea {LineaActual()}:\n" +
+        //            $"La condición de 'si' debe ser de tipo logico, " +
+        //            $"pero se obtuvo '{NombreTipo(tipoCondicion)}'.");
+        //    }
 
-            Recibir(PAR_CIERRA);
+        //    if (Actual() != PAR_CIERRA)
+        //        throw new Exception(
+        //            $"Error sintáctico en línea {LineaActual()}:\n" +
+        //            $"Falta ')' para cerrar la condición del SI.");
 
-            if (Actual() != ENTONCES)
-                throw new Exception(
-                    $"Error sintáctico en línea {LineaActual()}:\n" +
-                    $"Falta la palabra reservada 'entonces'.");
+        //    Recibir(PAR_CIERRA);
 
-            Recibir(ENTONCES);
+        //    if (Actual() != ENTONCES)
+        //        throw new Exception(
+        //            $"Error sintáctico en línea {LineaActual()}:\n" +
+        //            $"Falta la palabra reservada 'entonces'.");
 
-            // Solo si el entonces es BLOQUE { } se permite el sino
-            if (Actual() == LLAVE_ABRE)
-            {
-                BloqueINS();
+        //    Recibir(ENTONCES);
 
-                if (Actual() == SINO)
-                {
-                    Recibir(SINO);
+        //    // Solo si el entonces es BLOQUE { } se permite el sino
+        //    if (Actual() == LLAVE_ABRE)
+        //    {
+        //        BloqueINS();
 
-                    if (Actual() == LLAVE_ABRE)
-                        BloqueINS();
-                    else
-                        Instruccion();
-                }
-            }
-            else
-            {
-                // Una sola instrucción: el si TERMINA aquí (sin sino)
-                Instruccion();
-                // Si el siguiente token es SINO, no se consume aquí:
-                // caerá en Instruccion() y marcará:
-                // "sino apareció sin un bloque SI válido"
-            }
-        }
+        //        if (Actual() == SINO)
+        //        {
+        //            Recibir(SINO);
+
+        //            if (Actual() == LLAVE_ABRE)
+        //                BloqueINS();
+        //            else
+        //                Instruccion();
+        //        }
+        //    }
+        //    else
+        //    {
+        //        // Una sola instrucción: el si TERMINA aquí (sin sino)
+        //        Instruccion();
+        //        // Si el siguiente token es SINO, no se consume aquí:
+        //        // caerá en Instruccion() y marcará:
+        //        // "sino apareció sin un bloque SI válido"
+        //    }
+        //}
 
         #endregion
 
