@@ -357,6 +357,27 @@ namespace Compi1
                 }
             }
 
+            // Resuelve Destino/Pos en todas las instrucciones CALL con la dirección inicial de cada función en el Polish
+            public void ResolverLlamadasFunciones()
+            {
+                foreach (var nodo in ListaPolaca)
+                {
+                    if (nodo.Codigo.StartsWith("CALL "))
+                    {
+                        string firma = nodo.Codigo.Substring(5);
+                        int idxPar = firma.IndexOf('(');
+                        if (idxPar > 0)
+                        {
+                            string funcNombre = firma.Substring(0, idxPar);
+                            if (DireccionesFunciones.TryGetValue(funcNombre, out int dirInicio))
+                            {
+                                nodo.Posicion = dirInicio;
+                            }
+                        }
+                    }
+                }
+            }
+
             public void GenerarCuadruplosDesdePolaco()
             {
                 Cuadruplos.Clear();
@@ -769,6 +790,7 @@ namespace Compi1
 
             polish.PonerDireccion(saltoPrincipal, polish.PosPostfijo);
             BloquePrincipal();
+            polish.ResolverLlamadasFunciones();
         }
 
         // BLOQUE PRINCIPAL DIAGRAMA 15
