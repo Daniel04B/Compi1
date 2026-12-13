@@ -44,12 +44,18 @@ namespace Compi1
             dgvTokens.Columns.Add("Token", "Token");
             dgvTokens.Columns.Add("Linea", "Linea");
             //Agregar columnas para la SEMANTICA EN EL dgvSemantica
+            dgvSemantica.Columns.Add("PosTS", "#");
             dgvSemantica.Columns.Add("Nombre", "Nombre");
             dgvSemantica.Columns.Add("Categoria", "Categoria");
             dgvSemantica.Columns.Add("Tipo", "Tipo");
             dgvSemantica.Columns.Add("Ambito", "Ambito");
             dgvSemantica.Columns.Add("Arreglo", "Arreglo");
             dgvSemantica.Columns.Add("Linea", "Linea");
+            // Agregar columnas para la Notación Polaca en dgvPolish
+            dgvPolish.Columns.Add("Pos", "Pos");
+            dgvPolish.Columns.Add("Codigo", "Código / Operando");
+            dgvPolish.Columns.Add("Destino", "Destino/Pos");
+            dgvPolish.Columns.Add("DirMemoria", "Dir.Memoria");
 
             #region  area de notificacion
             notifyIcon1.Text = " CompiladorJD";
@@ -192,7 +198,7 @@ namespace Compi1
             { 124,124,124,124,124,124,124,124,124,124,124,126,122,124,124,124,124,124,124,124 },
             { 109,109,109,109,109,109,109,109,109,109,109,117,109,109,109,109,109,109,109,109 }
         };
-        
+
         #endregion
 
         #region TABLA DE SÍMBOLOS Y ESTRUCTURAS SEMÁNTICAS
@@ -200,6 +206,7 @@ namespace Compi1
         //SEMANTICA: Se agrego para la semantica clase para la tabla de simbolos
         class Simbolo /// Almacena variables y arreglos (tipo, línea y dimensiones)
         {
+            public int IndiceTS { get; set; } // Posición en la Tabla de Símbolos
             public string Nombre { get; set; }
             public int Tipo { get; set; }
             public int Linea { get; set; }
@@ -211,6 +218,7 @@ namespace Compi1
 
         class FuncionSimbolo // Registra la firma de una función y su diccionario de ámbito local
         {
+            public int IndiceTS { get; set; } // Posición en la Tabla de Símbolos
             public string Nombre { get; set; }
             public int TipoRetorno { get; set; }
             public int Linea { get; set; }
@@ -239,6 +247,8 @@ namespace Compi1
         bool huboRegresa = false;
         //si esta dentro de un ciclo
         int nivelCiclo = 0;
+        // Contador secuencial de posiciones en la Tabla de Símbolos
+        int contadorTS = 0;
 
         // Valida que el identificador no exista en el ámbito local y lo registra 
         void DeclararSimboloLocal(string nombre, int tipo, int linea, bool esArreglo, List<int> dimensiones = null)
@@ -258,12 +268,269 @@ namespace Compi1
             }
             tablaLocal.Add(nombre, new Simbolo
             {
+                IndiceTS = ++contadorTS,
                 Nombre = nombre,
                 Tipo = tipo,
                 Linea = linea,
                 EsArreglo = esArreglo,
                 Dimensiones = dimensiones ?? new List<int>()
             });
+        }
+
+        #endregion
+
+        #region POLISH
+
+        class NodoPolaco
+        {
+            public string Codigo { get; set; }
+            public int Posicion { get; set; }      // Destino de salto o 0
+            public int Posicion2 { get; set; }     // Posición secuencial (1, 2, 3...)
+            public bool DirMemoria { get; set; }   // True si apunta a variable/ID
+
+            public NodoPolaco(string codigo, int posicion, int posicion2, bool dirMemoria)
+            {
+                Codigo = codigo;
+                Posicion = posicion;
+                Posicion2 = posicion2;
+                DirMemoria = dirMemoria;
+            }
+        }
+
+        class Cuadruplo
+        {
+            public int Indice { get; set; }
+            public string Operador { get; set; }
+            public string Arg1 { get; set; }
+            public string Arg2 { get; set; }
+            public string Resultado { get; set; }
+
+            public Cuadruplo(int indice, string op, string arg1, string arg2, string res)
+            {
+                Indice = indice;
+                Operador = op;
+                Arg1 = arg1;
+                Arg2 = arg2;
+                Resultado = res;
+            }
+        }
+
+        class GeneradorPolaco
+        {
+            public List<NodoPolaco> ListaPolaca { get; private set; } = new List<NodoPolaco>();
+            public List<Cuadruplo> Cuadruplos { get; private set; } = new List<Cuadruplo>();
+            public Dictionary<string, int> DireccionesFunciones { get; private set; } =
+                new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+            public int PosPostfijo => ListaPolaca.Count + 1;
+            public bool Activo { get; set; } = true;
+            private int _contadorTemporales = 1;
+
+            public void Limpiar()
+            {
+                ListaPolaca.Clear();
+                Cuadruplos.Clear();
+                DireccionesFunciones.Clear();
+                _contadorTemporales = 1;
+                Activo = true;
+            }
+
+            public string NuevoTemporal()
+            {
+                return $"t{_contadorTemporales++}";
+            }
+
+            public int InsertarPF(string codigo, int posicion = 0, bool dirMemoria = false)
+            {
+                if (!Activo) return 0;
+                int posActual = PosPostfijo;
+                ListaPolaca.Add(new NodoPolaco(codigo, posicion, posActual, dirMemoria));
+                return posActual;
+            }
+
+            // Actualiza la dirección destino de un salto único (JMP / JEQZ / JLT)
+            public void PonerDireccion(int indiceNodo, int destino)
+            {
+                if (indiceNodo >= 1 && indiceNodo <= ListaPolaca.Count)
+                {
+                    ListaPolaca[indiceNodo - 1].Posicion = destino;
+                }
+            }
+
+            public void GenerarCuadruplosDesdePolaco()
+            {
+                Cuadruplos.Clear();
+                _contadorTemporales = 1;
+                Stack<string> pila = new Stack<string>();
+                int idx = 1;
+
+                Dictionary<int, int> mapaPolishACuadruplo = new Dictionary<int, int>();
+                List<(int indiceCuadruplo, int destinoPolish)> saltosPendientes = new List<(int, int)>();
+
+                HashSet<string> operadoresBinarios = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "+", "-", "*", "/", "\\", "%", "^",
+                    "==", "<>", "<", ">", ">=", "<=",
+                    "and", "or"
+                };
+
+                HashSet<string> operadoresAsignacion = new HashSet<string>
+                {
+                    "=", "+=", "-=", "*=", "/="
+                };
+
+                for (int i = 0; i < ListaPolaca.Count; i++)
+                {
+                    NodoPolaco nodo = ListaPolaca[i];
+                    int posActual = nodo.Posicion2;
+                    mapaPolishACuadruplo[posActual] = idx;
+
+                    string token = nodo.Codigo;
+
+                    if (token == "JEQZ" || token == "JMP" || token == "JLT")
+                    {
+                        int destinoPolish = nodo.Posicion;
+                        int idxSalto = idx++;
+
+                        if (token == "JEQZ" || token == "JLT")
+                        {
+                            string cond = pila.Count > 0 ? pila.Pop() : "cond";
+                            Cuadruplos.Add(new Cuadruplo(idxSalto, token, cond, "-", $"Pos {destinoPolish}"));
+                        }
+                        else
+                        {
+                            Cuadruplos.Add(new Cuadruplo(idxSalto, "JMP", "-", "-", $"Pos {destinoPolish}"));
+                        }
+
+                        saltosPendientes.Add((idxSalto, destinoPolish));
+                    }
+                    else if (token.Equals("not", StringComparison.OrdinalIgnoreCase) || token == "u-")
+                    {
+                        string op1 = pila.Count > 0 ? pila.Pop() : "?";
+                        string temp = NuevoTemporal();
+                        Cuadruplos.Add(new Cuadruplo(idx++, token, op1, "-", temp));
+                        pila.Push(temp);
+                    }
+                    else if (token == "++" || token == "--")
+                    {
+                        string op1 = pila.Count > 0 ? pila.Pop() : "?";
+                        string opArit = token == "++" ? "+" : "-";
+                        Cuadruplos.Add(new Cuadruplo(idx++, opArit, op1, "1", op1));
+                        pila.Push(op1);
+                    }
+                    else if (token.StartsWith("INDEX_") && token.EndsWith("D"))
+                    {
+                        int dims = int.Parse(token.Substring(6, token.Length - 7));
+                        List<string> indices = new List<string>();
+                        for (int d = 0; d < dims; d++)
+                        {
+                            indices.Insert(0, pila.Count > 0 ? pila.Pop() : "?");
+                        }
+                        string arreglo = pila.Count > 0 ? pila.Pop() : "?";
+                        string acceso = $"{arreglo}[{string.Join("][", indices)}]";
+                        pila.Push(acceso);
+                    }
+                    else if (operadoresBinarios.Contains(token))
+                    {
+                        string op2 = pila.Count > 0 ? pila.Pop() : "?";
+                        string op1 = pila.Count > 0 ? pila.Pop() : "?";
+                        string temp = NuevoTemporal();
+                        Cuadruplos.Add(new Cuadruplo(idx++, token, op1, op2, temp));
+                        pila.Push(temp);
+                    }
+                    else if (operadoresAsignacion.Contains(token))
+                    {
+                        string valor = pila.Count > 0 ? pila.Pop() : "?";
+                        string destino = pila.Count > 0 ? pila.Pop() : "?";
+
+                        if (token == "=")
+                        {
+                            Cuadruplos.Add(new Cuadruplo(idx++, "=", valor, "-", destino));
+                        }
+                        else
+                        {
+                            string opBase = token.Substring(0, 1);
+                            string temp = NuevoTemporal();
+                            Cuadruplos.Add(new Cuadruplo(idx++, opBase, destino, valor, temp));
+                            Cuadruplos.Add(new Cuadruplo(idx++, "=", temp, "-", destino));
+                        }
+                    }
+                    else if (token.Equals("leer", StringComparison.OrdinalIgnoreCase) ||
+                             token.Equals("escribir", StringComparison.OrdinalIgnoreCase) ||
+                             token.Equals("regresa", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string arg = pila.Count > 0 ? pila.Pop() : "-";
+                        Cuadruplos.Add(new Cuadruplo(idx++, token.ToUpper(), arg, "-", "-"));
+                    }
+                    else if (token == "FIN")
+                    {
+                        Cuadruplos.Add(new Cuadruplo(idx++, "HALT", "-", "-", "-"));
+                    }
+                    else if (token == "llamada")
+                    {
+                        if (pila.Count > 0) pila.Pop();
+                    }
+                    else if (token.StartsWith("CALL "))
+                    {
+                        string firma = token.Substring(5);
+                        int idxPar = firma.IndexOf('(');
+                        string funcNombre = firma.Substring(0, idxPar);
+                        int numArgs = int.Parse(firma.Substring(idxPar + 1, firma.Length - idxPar - 2));
+
+                        List<string> args = new List<string>();
+                        for (int a = 0; a < numArgs; a++)
+                        {
+                            args.Insert(0, pila.Count > 0 ? pila.Pop() : "?");
+                        }
+
+                        foreach (var arg in args)
+                        {
+                            Cuadruplos.Add(new Cuadruplo(idx++, "PARAM", arg, "-", "-"));
+                        }
+
+                        string tempRetorno = NuevoTemporal();
+                        Cuadruplos.Add(new Cuadruplo(idx++, "CALL", funcNombre, numArgs.ToString(), tempRetorno));
+                        pila.Push(tempRetorno);
+                    }
+                    else
+                    {
+                        pila.Push(token);
+                    }
+                }
+
+                mapaPolishACuadruplo[ListaPolaca.Count + 1] = idx;
+                foreach (var salto in saltosPendientes)
+                {
+                    if (salto.destinoPolish == -3)
+                    {
+                        Cuadruplos[salto.indiceCuadruplo - 1].Resultado = "RET (-3)";
+                    }
+                    else if (mapaPolishACuadruplo.TryGetValue(salto.destinoPolish, out int cuadruploDestino))
+                    {
+                        Cuadruplos[salto.indiceCuadruplo - 1].Resultado = $"Pos {cuadruploDestino}";
+                    }
+                }
+            }
+        }
+
+        GeneradorPolaco polish = new GeneradorPolaco();
+        Stack<List<int>> pilaRomper = new Stack<List<int>>();
+
+        // Inserta un identificador en el Polish con su índice exacto en la Tabla de Símbolos
+        void InsertarIDPolaco(string nombre)
+        {
+            Simbolo sim = ObtenerSimbolo(nombre);
+            polish.InsertarPF(nombre, sim.IndiceTS, true);
+        }
+
+        void LlenarTablaPolish()
+        {
+            dgvPolish.Rows.Clear();
+            foreach (var nodo in polish.ListaPolaca)
+            {
+                string destinoTexto = nodo.Posicion == 0 ? "-" : nodo.Posicion.ToString();
+                dgvPolish.Rows.Add(nodo.Posicion2, nodo.Codigo, destinoTexto, nodo.DirMemoria);
+            }
         }
 
         #endregion
@@ -478,6 +745,9 @@ namespace Compi1
             indice = indiceGuardado;
             // -----------------------
 
+            // El Polish inicia con un salto incondicional hacia el bloque principal
+            int saltoPrincipal = polish.InsertarPF("JMP", 0);
+
             while (Actual() != INICIO && Actual() != -1)
             {
                 if (Actual() == ID)
@@ -497,6 +767,7 @@ namespace Compi1
                         $"Token inválido cerca de '{LexActual()}'");
             }
 
+            polish.PonerDireccion(saltoPrincipal, polish.PosPostfijo);
             BloquePrincipal();
         }
 
@@ -514,6 +785,7 @@ namespace Compi1
             }
 
             Recibir(FIN);
+            polish.InsertarPF("FIN", 0);
         }
 
         // DECLARACION DE VARIABLES DIAGRAMA 16
@@ -524,80 +796,27 @@ namespace Compi1
         // o dos arreglos: entero arreglo[3][2] = {{1,2,3}, {1,2}}
         void DeclaracionVar()
         {
+            // Las declaraciones de variables no generan código en el Polish
+            bool estadoPolishAnterior = polish.Activo;
+            polish.Activo = false;
 
-            int tipo = Actual();
-
-            TipoDato();
-
-            // Primer identificador
-            string nombre = LexActual();
-            int linea = LineaActual();
-
-            Recibir(ID);
-
-            // Lee las dimensiones del arreglo
-            List<int> dimensiones = LeerDimensionesArreglo();
-            bool esArreglo = dimensiones.Count > 0;
-
-            // Regla 1 Semántica: verificar identificador duplicado
-            if (tablaLocal != null)
+            try
             {
-                DeclararSimboloLocal(nombre, tipo, linea, esArreglo, dimensiones);
-            }
-            else
-            {
-                DeclararSimbolo(nombre, tipo, linea, esArreglo, dimensiones);
-            }
+                int tipo = Actual();
 
-            // Inicialización 
-            if (Actual() == 114)
-            {
-                Recibir(114);
+                TipoDato();
 
-                if (esArreglo)
-                {
-                    InicializarArreglo(tipo, dimensiones);
-                }
-                else
-                {
-                    // Guardar el valor inicial cuando sea
-                    // una variable entera con un numero entero.
-                    if (tipo == ENTERO && Actual() == NUM)
-                    {
-                        int valorInicial = int.Parse(LexActual());
-
-                        Simbolo simboloActual = ObtenerSimbolo(nombre);
-                        simboloActual.Valor = valorInicial;
-                    }
-
-                    int tipoExpresion = Expresion();
-
-                    if (!TiposCompatiblesAsignacion(tipo, tipoExpresion))
-                    {
-                        throw new Exception(
-                            $"Error semantico en linea {LineaActual()}:\n" +
-                            $"No se puede asignar un valor de tipo " +
-                            $"'{NombreTipo(tipoExpresion)}' a una variable de tipo " +
-                            $"'{NombreTipo(tipo)}'.");
-                    }
-                }
-            }
-
-            // Siguientes identificadores
-            while (Actual() == COMA)
-            {
-                Recibir(COMA);
-
-                nombre = LexActual();
-                linea = LineaActual();
+                // Primer identificador
+                string nombre = LexActual();
+                int linea = LineaActual();
 
                 Recibir(ID);
 
-                // Cada identificador puede tener sus propias dimensiones
-                dimensiones = LeerDimensionesArreglo();
-                esArreglo = dimensiones.Count > 0;
+                // Lee las dimensiones del arreglo
+                List<int> dimensiones = LeerDimensionesArreglo();
+                bool esArreglo = dimensiones.Count > 0;
 
-                // Regla 1 Semántica
+                // Regla 1 Semántica: verificar identificador duplicado
                 if (tablaLocal != null)
                 {
                     DeclararSimboloLocal(nombre, tipo, linea, esArreglo, dimensiones);
@@ -607,8 +826,7 @@ namespace Compi1
                     DeclararSimbolo(nombre, tipo, linea, esArreglo, dimensiones);
                 }
 
-                // Inicialización
-                // Inicialización
+                // Inicialización 
                 if (Actual() == 114)
                 {
                     Recibir(114);
@@ -619,7 +837,8 @@ namespace Compi1
                     }
                     else
                     {
-                        // Guardar el valor inicial
+                        // Guardar el valor inicial cuando sea
+                        // una variable entera con un numero entero.
                         if (tipo == ENTERO && Actual() == NUM)
                         {
                             int valorInicial = int.Parse(LexActual());
@@ -640,8 +859,70 @@ namespace Compi1
                         }
                     }
                 }
+
+                // Siguientes identificadores
+                while (Actual() == COMA)
+                {
+                    Recibir(COMA);
+
+                    nombre = LexActual();
+                    linea = LineaActual();
+
+                    Recibir(ID);
+
+                    // Cada identificador puede tener sus propias dimensiones
+                    dimensiones = LeerDimensionesArreglo();
+                    esArreglo = dimensiones.Count > 0;
+
+                    // Regla 1 Semántica
+                    if (tablaLocal != null)
+                    {
+                        DeclararSimboloLocal(nombre, tipo, linea, esArreglo, dimensiones);
+                    }
+                    else
+                    {
+                        DeclararSimbolo(nombre, tipo, linea, esArreglo, dimensiones);
+                    }
+
+                    // Inicialización
+                    if (Actual() == 114)
+                    {
+                        Recibir(114);
+
+                        if (esArreglo)
+                        {
+                            InicializarArreglo(tipo, dimensiones);
+                        }
+                        else
+                        {
+                            // Guardar el valor inicial
+                            if (tipo == ENTERO && Actual() == NUM)
+                            {
+                                int valorInicial = int.Parse(LexActual());
+
+                                Simbolo simboloActual = ObtenerSimbolo(nombre);
+                                simboloActual.Valor = valorInicial;
+                            }
+
+                            int tipoExpresion = Expresion();
+
+                            if (!TiposCompatiblesAsignacion(tipo, tipoExpresion))
+                            {
+                                throw new Exception(
+                                    $"Error semantico en linea {LineaActual()}:\n" +
+                                    $"No se puede asignar un valor de tipo " +
+                                    $"'{NombreTipo(tipoExpresion)}' a una variable de tipo " +
+                                    $"'{NombreTipo(tipo)}'.");
+                            }
+                        }
+                    }
+                }
+                Recibir(PUNTOCOMA);
             }
-            Recibir(PUNTOCOMA);
+            finally
+            {
+                polish.Activo = estadoPolishAnterior;
+            }
         }
 
         // TIPO DE DATO DIAGRAMA 17
@@ -657,7 +938,7 @@ namespace Compi1
                     $"Error sintáctico en línea {LineaActual()}: " +
                     $"Tipo inválido");
             }
-        } 
+        }
         bool EsTipo()
         {
             return Actual() == ENTERO ||
@@ -705,6 +986,11 @@ namespace Compi1
             TipoRetornoActual = tablaFunciones[nombre].TipoRetorno;
             huboRegresa = false;
 
+            if (tablaFunciones[nombre].IndiceTS == 0)
+            {
+                tablaFunciones[nombre].IndiceTS = ++contadorTS;
+            }
+
             foreach (Simbolo parametro in tablaFunciones[nombre].Parametros)
             {
                 if (tablaLocal.ContainsKey(parametro.Nombre))
@@ -713,10 +999,19 @@ namespace Compi1
                         $"Error semantico en linea {parametro.Linea}:\n" +
                         $"El parametro '{parametro.Nombre}' ya fue declarado en esta funcion");
                 }
+                parametro.IndiceTS = ++contadorTS;
                 tablaLocal.Add(parametro.Nombre, parametro);
             }
 
+            polish.DireccionesFunciones[nombre] = polish.PosPostfijo;
+
             BloqueFuncion();
+
+            // Evita duplicar JMP -3 si la última instrucción ya fue un retorno
+            if (polish.ListaPolaca.Count == 0 || polish.ListaPolaca[polish.ListaPolaca.Count - 1].Posicion != -3)
+            {
+                polish.InsertarPF("JMP", -3);
+            }
 
             // Función no vacía debe tener al menos un regresa
             if (TipoRetornoActual != VACIA && !huboRegresa)
@@ -831,6 +1126,7 @@ namespace Compi1
                 {
                     LlamadaFuncion();
                     Recibir(PUNTOCOMA);
+                    polish.InsertarPF("llamada", 0);
                 }
                 else
                 {
@@ -864,6 +1160,10 @@ namespace Compi1
                 }
                 Recibir(ROMPER);
                 Recibir(PUNTOCOMA);
+                if (pilaRomper.Count > 0)
+                {
+                    pilaRomper.Peek().Add(polish.InsertarPF("JMP", 0));
+                }
             }
 
             else if (Actual() == REGRESA)
@@ -887,6 +1187,7 @@ namespace Compi1
                             $"Una función de tipo 'vacia' no puede devolver un valor.");
                     }
                     Recibir(PUNTOCOMA);
+                    polish.InsertarPF("JMP", -3);
                     huboRegresa = true;
                 }
                 else
@@ -903,6 +1204,8 @@ namespace Compi1
                     }
 
                     Recibir(PUNTOCOMA);
+                    polish.InsertarPF("regresa", 0);
+                    polish.InsertarPF("JMP", -3);
                     huboRegresa = true;
                 }
             }
@@ -914,8 +1217,8 @@ namespace Compi1
             {
                 Decision();
             }
-            
-           
+
+
             else if (Actual() == LLAVE_ABRE)
             {
                 BloqueINS();
@@ -966,7 +1269,10 @@ namespace Compi1
             // Cadena opcional que se muestra antes de leer
             if (Actual() == CADENA_TXT)
             {
+                string prompt = LexActual();
                 Recibir(CADENA_TXT);
+                polish.InsertarPF(prompt, 0);
+                polish.InsertarPF("escribir", 0);
                 Recibir(COMA);
             }
 
@@ -982,11 +1288,13 @@ namespace Compi1
             Simbolo simbolo = ObtenerSimbolo(nombre);
 
             Recibir(ID);
+            InsertarIDPolaco(nombre);
 
             // Si utiliza índices, es acceso a arreglo
             if (Actual() == CORCHETE_ABRE)
             {
                 LeerIndicesArreglo(simbolo);
+                polish.InsertarPF($"INDEX_{simbolo.Dimensiones.Count}D", 0);
             }
             else
             {
@@ -999,6 +1307,8 @@ namespace Compi1
                         $"{simbolo.Dimensiones.Count} indice(s).");
                 }
             }
+
+            polish.InsertarPF("leer", 0);
 
             // SIGUIENTES IDENTIFICADORES
             while (Actual() == COMA)
@@ -1016,10 +1326,12 @@ namespace Compi1
                 simbolo = ObtenerSimbolo(nombre); // local o global
 
                 Recibir(ID);
+                InsertarIDPolaco(nombre);
 
                 if (Actual() == CORCHETE_ABRE)
                 {
                     LeerIndicesArreglo(simbolo);
+                    polish.InsertarPF($"INDEX_{simbolo.Dimensiones.Count}D", 0);
                 }
                 else
                 {
@@ -1031,6 +1343,8 @@ namespace Compi1
                             $"{simbolo.Dimensiones.Count} indice(s).");
                     }
                 }
+
+                polish.InsertarPF("leer", 0);
             }
 
             // CIERRE DE LEER
@@ -1063,11 +1377,13 @@ namespace Compi1
             Recibir(PAR_ABRE);
 
             Expresion();
+            polish.InsertarPF("escribir", 0);
 
             while (Actual() == COMA)
             {
                 Recibir(COMA);
                 Expresion();
+                polish.InsertarPF("escribir", 0);
             }
 
             if (Actual() != PAR_CIERRA)
@@ -1104,6 +1420,7 @@ namespace Compi1
 
             Recibir(PAR_ABRE);
 
+            int inicioWhile = polish.PosPostfijo;
             int tipoCondicion = Expresion();
 
             if (tipoCondicion != LOGICO)
@@ -1129,9 +1446,21 @@ namespace Compi1
                     $"Error sintáctico en línea {LineaActual()}:\n" +
                     $"Se esperaba '{{' para iniciar el bloque del MIENTRAS.");
             }
+
+            int saltoSalida = polish.InsertarPF("JEQZ", 0);
+            pilaRomper.Push(new List<int>());
+
             nivelCiclo++;
             BloqueINS();
             nivelCiclo--;
+
+            polish.InsertarPF("JMP", inicioWhile);
+            polish.PonerDireccion(saltoSalida, polish.PosPostfijo);
+
+            foreach (int posBreak in pilaRomper.Pop())
+            {
+                polish.PonerDireccion(posBreak, polish.PosPostfijo);
+            }
         }
 
         // DO WHILE
@@ -1145,6 +1474,9 @@ namespace Compi1
                     $"Error sintáctico en línea {LineaActual()}:\n" +
                     $"Se esperaba '{{' para iniciar el bloque del HACER.");
             }
+
+            int inicioDo = polish.PosPostfijo;
+            pilaRomper.Push(new List<int>());
 
             nivelCiclo++;
             BloqueINS();
@@ -1179,6 +1511,15 @@ namespace Compi1
             }
 
             Recibir(PAR_CIERRA);
+
+            int saltoSalida = polish.InsertarPF("JEQZ", 0);
+            polish.InsertarPF("JMP", inicioDo);
+            polish.PonerDireccion(saltoSalida, polish.PosPostfijo);
+
+            foreach (int posBreak in pilaRomper.Pop())
+            {
+                polish.PonerDireccion(posBreak, polish.PosPostfijo);
+            }
         }
 
         // FOR
@@ -1186,16 +1527,24 @@ namespace Compi1
         {
             Recibir(DESDE);
 
+            string varControl = LexActual();
             Recibir(ID);
 
             Recibir(114);
 
+            InsertarIDPolaco(varControl);
             Expresion();
+            polish.InsertarPF("=", 0);
 
             Recibir(HASTA);
 
+            int inicioFor = polish.PosPostfijo;
+            InsertarIDPolaco(varControl);
             Expresion();
+            polish.InsertarPF("<=", 0);
+            int saltoSalida = polish.InsertarPF("JEQZ", 0);
 
+            pilaRomper.Push(new List<int>());
             nivelCiclo++;
             if (Actual() == LLAVE_ABRE)
             {
@@ -1206,6 +1555,16 @@ namespace Compi1
                 Instruccion();
             }
             nivelCiclo--;
+
+            InsertarIDPolaco(varControl);
+            polish.InsertarPF("++", 0);
+            polish.InsertarPF("JMP", inicioFor);
+
+            polish.PonerDireccion(saltoSalida, polish.PosPostfijo);
+            foreach (int posBreak in pilaRomper.Pop())
+            {
+                polish.PonerDireccion(posBreak, polish.PosPostfijo);
+            }
         }
 
         //// ASIGNACION DIAGRAMA 21
@@ -1215,10 +1574,11 @@ namespace Compi1
             // Guarda la información del identificador
             string nombre = LexActual();
             int linea = LineaActual();
-            
+
             Simbolo simbolo = ObtenerSimbolo(nombre);
 
             Recibir(ID);
+            InsertarIDPolaco(nombre);
 
             // ACCESO AL ARREGLO
             if (Actual() == CORCHETE_ABRE)
@@ -1233,6 +1593,7 @@ namespace Compi1
 
                 // Lee los indices
                 LeerIndicesArreglo(simbolo);
+                polish.InsertarPF($"INDEX_{simbolo.Dimensiones.Count}D", 0);
             }
             else
             {
@@ -1259,6 +1620,7 @@ namespace Compi1
                 }
 
                 Recibir(119);
+                polish.InsertarPF("++", 0);
             }
 
             // --
@@ -1274,6 +1636,7 @@ namespace Compi1
                 }
 
                 Recibir(120);
+                polish.InsertarPF("--", 0);
             }
 
             // =
@@ -1293,6 +1656,8 @@ namespace Compi1
                         $"'{NombreTipo(tipoExpresion)}' a una variable de tipo " +
                         $"'{NombreTipo(simbolo.Tipo)}'.");
                 }
+
+                polish.InsertarPF("=", 0);
             }
 
             // +=
@@ -1317,6 +1682,8 @@ namespace Compi1
                         $"Error semantico en linea {LineaActual()}:\n" +
                         $"El operador '+=' requiere una expresion numerica.");
                 }
+
+                polish.InsertarPF("+=", 0);
             }
 
             // -=
@@ -1340,6 +1707,8 @@ namespace Compi1
                         $"Error semantico en linea {LineaActual()}:\n" +
                         $"El operador '-=' requiere una expresion numerica.");
                 }
+
+                polish.InsertarPF("-=", 0);
             }
 
             // *=
@@ -1363,6 +1732,8 @@ namespace Compi1
                         $"Error semantico en linea {LineaActual()}:\n" +
                         $"El operador '*=' requiere una expresion numerica.");
                 }
+
+                polish.InsertarPF("*=", 0);
             }
 
             // /=
@@ -1386,6 +1757,8 @@ namespace Compi1
                         $"Error semantico en linea {LineaActual()}:\n" +
                         $"El operador '/=' requiere una expresion numerica.");
                 }
+
+                polish.InsertarPF("/=", 0);
             }
 
             else
@@ -1413,6 +1786,7 @@ namespace Compi1
                 Actual() == 126)   // <=
             {
                 int operador = Actual();
+                string opLex = LexActual();
                 indice++;
 
                 int tipoDer = ExpresionSimple();
@@ -1453,6 +1827,7 @@ namespace Compi1
 
                 // CUALQUIER COMPARACIÓN PRODUCE LÓGICO
                 tipoIzq = LOGICO;
+                polish.InsertarPF(opLex, 0);
             }
 
             return tipoIzq;
@@ -1469,6 +1844,7 @@ namespace Compi1
                 Actual() == OR)
             {
                 int operador = Actual();
+                string opLex = LexActual();
                 indice++;
 
                 int tipoDer = Termino();
@@ -1503,6 +1879,8 @@ namespace Compi1
                         tipoIzq,
                         tipoDer);
                 }
+
+                polish.InsertarPF(opLex, 0);
             }
 
             return tipoIzq;
@@ -1521,6 +1899,7 @@ namespace Compi1
                 Actual() == AND)
             {
                 int operador = Actual();
+                string opLex = LexActual();
                 indice++;
                 int tipoDer = Factor();
                 //AND
@@ -1547,6 +1926,8 @@ namespace Compi1
                     tipoIzq = TipoNumericoResultante(
                         tipoIzq, tipoDer);
                 }
+
+                polish.InsertarPF(opLex, 0);
             }
             return tipoIzq;
         }
@@ -1569,6 +1950,11 @@ namespace Compi1
                         $"requiere un operando numérico.");
                 }
 
+                if (operador == 108)
+                {
+                    polish.InsertarPF("u-", 0);
+                }
+
                 return tipo; // +x y -x mantienen el tipo (entero o real)
             }
             //ID
@@ -1587,11 +1973,13 @@ namespace Compi1
                 Simbolo simbolo = ObtenerSimbolo(nombre);
 
                 Recibir(ID);
+                InsertarIDPolaco(nombre);
 
                 //Uso de arreglo: A[i] o B[i][j]
                 if (Actual() == CORCHETE_ABRE)
                 {
                     LeerIndicesArreglo(simbolo);
+                    polish.InsertarPF($"INDEX_{simbolo.Dimensiones.Count}D", 0);
                 }
                 else
                 {
@@ -1615,6 +2003,7 @@ namespace Compi1
                             $"El operador '++' requiere una variable numerica.");
                     }
                     Recibir(119);
+                    polish.InsertarPF("++", 0);
                 }
                 //--
                 else if (Actual() == 120)
@@ -1626,6 +2015,7 @@ namespace Compi1
                             $"El operador '--' requiere una variable numerica");
                     }
                     Recibir(120);
+                    polish.InsertarPF("--", 0);
                 }
                 return tipo;
             }
@@ -1633,25 +2023,34 @@ namespace Compi1
             //Entero
             else if (Actual() == NUM)
             {
+                string valor = LexActual();
                 Recibir(NUM);
+                polish.InsertarPF(valor, 0);
                 return ENTERO;
             }
             //REAl
             else if (Actual() == NUMREAL)
             {
+                string valor = LexActual();
                 Recibir(NUMREAL);
+                polish.InsertarPF(valor, 0);
                 return REAL_TIPO;
             }
             //CADENA
             else if (Actual() == CADENA_TXT)
             {
+                string valor = LexActual();
                 Recibir(CADENA_TXT);
+                polish.InsertarPF(valor, 0);
                 return CADENA;
             }
             //BOOLEANOS
             else if (Actual() == VERDADERO || Actual() == FALSO)
             {
-                indice++; return LOGICO;
+                string valor = LexActual();
+                indice++;
+                polish.InsertarPF(valor, 0);
+                return LOGICO;
             }
             //NOT
             else if (Actual() == NOT)
@@ -1664,6 +2063,7 @@ namespace Compi1
                         $"Error semantico en linea {LineaActual()}:\n" +
                         $"El operador 'Not' solamente puede aplicarse a expresiones logicas.");
                 }
+                polish.InsertarPF("not", 0);
                 return LOGICO;
             }
             //EXPRESION
@@ -1726,8 +2126,9 @@ namespace Compi1
                 string nombre = LexActual();
 
                 Simbolo simbolo = ObtenerSimbolo(nombre);
-                
+
                 Recibir(ID);
+                InsertarIDPolaco(nombre);
                 //es arreglo
                 if (simbolo.EsArreglo)
                 {
@@ -1735,6 +2136,7 @@ namespace Compi1
                     if (Actual() == CORCHETE_ABRE)
                     {
                         LeerIndicesArreglo(simbolo);
+                        polish.InsertarPF($"INDEX_{simbolo.Dimensiones.Count}D", 0);
                         return new ResultadoExpresion
                         {
                             Tipo = simbolo.Tipo,
@@ -1762,7 +2164,7 @@ namespace Compi1
             //Para otro argumento utiliza el analizador normal de expresiones
             int tipoArgumento = Expresion();
             return new ResultadoExpresion
-            
+
             {
                 Tipo = tipoArgumento,
                 EsArreglo = false,
@@ -1832,6 +2234,8 @@ namespace Compi1
                     $"{funcion.Parametros.Count} parametro(s)," +
                     $"pero se recibieron {cantidadArgumentos}.");
             }
+            polish.InsertarPF($"CALL {nombre}({cantidadArgumentos})", 0);
+
             //devuelve el tipo real de retorno
             return funcion.TipoRetorno;
         }
@@ -1870,6 +2274,8 @@ namespace Compi1
 
             Recibir(ENTONCES);
 
+            int saltoFalso = polish.InsertarPF("JEQZ", 0);
+
             // ENTONCES -> instrucción o bloque
             if (Actual() == LLAVE_ABRE)
             {
@@ -1883,6 +2289,9 @@ namespace Compi1
             // SINO opcional
             if (Actual() == SINO)
             {
+                int saltoFin = polish.InsertarPF("JMP", 0);
+                polish.PonerDireccion(saltoFalso, polish.PosPostfijo);
+
                 Recibir(SINO);
 
                 // SINO -> instrucción o bloque
@@ -1894,6 +2303,12 @@ namespace Compi1
                 {
                     Instruccion();
                 }
+
+                polish.PonerDireccion(saltoFin, polish.PosPostfijo);
+            }
+            else
+            {
+                polish.PonerDireccion(saltoFalso, polish.PosPostfijo);
             }
         }
 
@@ -1914,6 +2329,7 @@ namespace Compi1
             }
             tablaSimbolos.Add(nombre, new Simbolo
             {
+                IndiceTS = ++contadorTS,
                 Nombre = nombre,
                 Tipo = tipo,
                 Linea = linea,
@@ -2404,18 +2820,18 @@ namespace Compi1
             foreach (Simbolo s in tablaSimbolos.Values)
             {
                 string arreglo = s.EsArreglo ? string.Join("", s.Dimensiones.ConvertAll(d => $"[{d}]")) : "No";
-                dgvSemantica.Rows.Add(s.Nombre,"Variable", NombreTipo(s.Tipo), "Global", arreglo, s.Linea);
+                dgvSemantica.Rows.Add(s.IndiceTS, s.Nombre, "Variable", NombreTipo(s.Tipo), "Global", arreglo, s.Linea);
             }
             //Funciones y dentro de cada una: parametros y variables locales.
             foreach (FuncionSimbolo f in tablaFunciones.Values)
             {
-                dgvSemantica.Rows.Add(f.Nombre, "Funcion", NombreTipo(f.TipoRetorno), "Global", "No", f.Linea);
+                dgvSemantica.Rows.Add(f.IndiceTS, f.Nombre, "Funcion", NombreTipo(f.TipoRetorno), "Global", "No", f.Linea);
                 foreach (Simbolo s in f.Locales.Values)
                 {
                     bool esParametro = f.Parametros.Exists(p => string.Equals(p.Nombre, s.Nombre, StringComparison.OrdinalIgnoreCase));
                     string categoria = esParametro ? "Parametro" : "Variable Local";
                     string arreglo = s.EsArreglo ? string.Join("", s.Dimensiones.ConvertAll(d => $"[{d}]")) : "No";
-                    dgvSemantica.Rows.Add(s.Nombre, categoria, NombreTipo(s.Tipo), f.Nombre, arreglo, s.Linea);
+                    dgvSemantica.Rows.Add(s.IndiceTS, s.Nombre, categoria, NombreTipo(s.Tipo), f.Nombre, arreglo, s.Linea);
                 }
             }
         }
@@ -2431,6 +2847,9 @@ namespace Compi1
             {
                 dgvTokens.Rows.Clear();
                 dgvSemantica.Rows.Clear();
+                dgvPolish.Rows.Clear();
+                polish.Limpiar();
+                pilaRomper.Clear();
 
                 listaTokens.Clear();
                 listaLexemas.Clear();
@@ -2735,7 +3154,8 @@ namespace Compi1
 
                 tablaSimbolos.Clear();
                 tablaFunciones.Clear();
-                tablaLocal = null; 
+                tablaLocal = null;
+                contadorTS = 0;
 
                 indice = 0;
 
@@ -2749,7 +3169,9 @@ namespace Compi1
                 }
 
                 LlenarTablaSimbolos();
-                
+                polish.GenerarCuadruplosDesdePolaco();
+                LlenarTablaPolish();
+
                 MessageBox.Show("Sintaxis correcta");
             }
             catch (Exception ex)
@@ -2850,7 +3272,7 @@ namespace Compi1
             pnlNumerosLinea.Invalidate();
         }
 
-        
+
         private void pnlNumerosLinea_Paint(object sender, PaintEventArgs e)
         {
             e.Graphics.Clear(txtCadena.BackColor);
@@ -2858,10 +3280,10 @@ namespace Compi1
             // Si el editor está vacío, dibuja al menos la línea 1
             if (string.IsNullOrEmpty(txtCadena.Text))
             {
-                using (Brush brush = new SolidBrush(Color.FromArgb(133,133,133))) //color de los numeros de linea
+                using (Brush brush = new SolidBrush(Color.FromArgb(133, 133, 133))) //color de los numeros de linea
                 {
                     SizeF sz = e.Graphics.MeasureString("1", txtCadena.Font);
-                    e.Graphics.DrawString("1", txtCadena.Font,brush, pnlNumerosLinea.Width - sz.Width - 6, 1);
+                    e.Graphics.DrawString("1", txtCadena.Font, brush, pnlNumerosLinea.Width - sz.Width - 6, 1);
                 }
                 return;
             }
@@ -2873,7 +3295,7 @@ namespace Compi1
             int ultimoChar = txtCadena.GetCharIndexFromPosition(new Point(txtCadena.ClientRectangle.Width, txtCadena.ClientRectangle.Height));
             int ultimaLinea = txtCadena.GetLineFromCharIndex(ultimoChar);
             // Dibujar cada número de línea en su coordenada Y exacta
-            using (Brush brush = new SolidBrush(Color.FromArgb(133,133,133))) //color de los numeros de linea
+            using (Brush brush = new SolidBrush(Color.FromArgb(133, 133, 133))) //color de los numeros de linea
             {
                 for (int i = primeraLinea; i <= ultimaLinea; i++)
                 {
@@ -2897,7 +3319,7 @@ namespace Compi1
             if (dialogo != DialogResult.OK)
             {
                 e.Cancel = true;
-               
+
             }
 
         }
